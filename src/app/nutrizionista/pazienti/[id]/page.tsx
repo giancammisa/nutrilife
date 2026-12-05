@@ -7,15 +7,25 @@ import { BASE_CATEGORIES, categoryLabel } from "@/lib/allergens";
 import { formatDay } from "@/lib/dates";
 import { WEEK_TARGET, weekStart } from "@/lib/rewards";
 import { createClient } from "@/lib/supabase/server";
-import { awardGold, removeGold } from "../../actions";
+import { awardGold, createDishesForPatient, readDietPlan, removeGold, setDishChecked } from "../../actions";
+import { CheckedBadge } from "@/components/checked-badge";
+import { DietPlanImport } from "@/components/diet-plan-import";
 
 export const metadata = { title: "Paziente · NutriLife" };
 
-// Il nutrizionista non prepara più i pasti: al controllo guarda come ha ordinato il paziente
-// (solo se lui ha acconsentito) e assegna il Gold. I pasti tipo sono messi da parte (codice conservato).
+// Il nutrizionista non è il proprietario dei piatti: li VERIFICA (bollino) o li crea dal piano dieta
+// per il paziente (piatti del paziente, già verificati). Al controllo guarda come ha ordinato
+// (solo se il paziente ha acconsentito) e assegna il Gold. I vecchi pasti tipo restano messi da parte.
 
 type Row = { date: string; slot: "pranzo" | "cena"; basket: string; base: string; category: string; grams: number };
 type Summary = { shared: boolean; rows: Row[] } | null;
+type Dish = {
+  id: string;
+  name: string;
+  meal_slot: "pranzo" | "cena";
+  checked_at: string | null;
+  meal_template_items: { id: string; grams: number; choice_group: number | null; bases: { name: string; category: string } | null }[];
+};
 
 const SLOT_LABEL = { pranzo: "Pranzo", cena: "Cena" } as const;
 const DAYS = 90;
@@ -25,7 +35,8 @@ export default async function PazientePage({ params }: PageProps<"/nutrizionista
   const { id: patientId } = await params;
   const supabase = await createClient();
 
-  const [{ data: link }, { data: summaryData, error: summaryError }, { data: goldData }] = await Promise.all([
+  const [{ data: link }, { data: summaryData, error: summaryError }, { data: goldData }, { data: dishData }, { data: bases }] =
+    await Promise.all([
     supabase
       .from("nutritionist_patients")
       .select("patient:profiles!nutritionist_patients_patient_id_fkey(full_name, email)")
@@ -38,6 +49,16 @@ export default async function PazientePage({ params }: PageProps<"/nutrizionista
       .select("id, awarded_on, nutritionist_id")
       .eq("client_id", patientId)
       .order("awarded_on", { ascending: false }),
+    // Piatti del paziente (suoi, anche quelli creati da te dal piano)
+    supabase
+      .from("meal_templates")
+      .select("id, name, meal_slot, checked_at, meal_template_items(id, grams, choice_group, bases(name, category))")
+      .eq("patient_id", patientId)
+      .is("nutritionist_id", null)
+      .eq("active", true)
+      .order("meal_slot")
+      .order("name"),
+    supabase.from("bases").select("id, name, category").eq("active", true).order("name"),
   ]);
 
   // Solo i propri pazienti: per gli altri la pagina non esiste.
@@ -48,6 +69,8 @@ export default async function PazientePage({ params }: PageProps<"/nutrizionista
   const summary = (summaryError ? null : summaryData) as Summary;
   const golds = (goldData ?? []) as { id: string; awarded_on: string; nutritionist_id: string | null }[];
   const rows = summary?.rows ?? [];
+  const dishes = (dishData ?? []) as unknown as Dish[];
+  const catOrder = (c: string) => BASE_CATEGORIES.findIndex((x) => x.value === c);
 
   // Un pasto = un carrello (anche se diviso tra più punti vendita)
   const meals = new Map<string, { date: string; slot: Row["slot"]; items: Row[] }>();
@@ -81,6 +104,69 @@ export default async function PazientePage({ params }: PageProps<"/nutrizionista
         Al controllo guarda come ha ordinato negli ultimi {DAYS} giorni e, se l&apos;andamento ti convince, assegna il
         Gold. Il paziente lo vede nei suoi progressi e può condividerlo.
       </p>
+
+      <section className="flex flex-col gap-4 rounded-[28px] border bg-card p-5">
+        <div className="flex flex-col gap-1">
+          <h2 className="section-title">Piatti di {name}</h2>
+          <p className="text-sm text-muted-foreground">
+            Sono suoi. Verificali per dargli il bollino &quot;Verificato dal nutrizionista&quot;. Se li cambia, il
+            bollino si toglie da solo.
+          </p>
+        </div>
+        {dishes.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nessun piatto per ora. Puoi crearli dal piano dieta qui sotto.</p>
+        ) : (
+          <ul className="flex flex-col divide-y">
+            {dishes.map((d) => {
+              const items = [...d.meal_template_items].sort(
+                (a, b) =>
+                  catOrder(a.bases?.category ?? "") - catOrder(b.bases?.category ?? "") ||
+                  (a.choice_group ?? 0) - (b.choice_group ?? 0),
+              );
+              return (
+                <li key={d.id} className="flex flex-col gap-2 py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-col gap-1">
+                      <span className="card-title">{d.name}</span>
+                      <span className="text-xs font-semibold uppercase text-muted-foreground">{SLOT_LABEL[d.meal_slot]}</span>
+                      {d.checked_at && <CheckedBadge />}
+                    </div>
+                    {items.length > 0 && (
+                      <form action={setDishChecked}>
+                        <input type="hidden" name="template_id" value={d.id} />
+                        <input type="hidden" name="patient_id" value={patientId} />
+                        <input type="hidden" name="checked" value={d.checked_at ? "false" : "true"} />
+                        <PendingButton
+                          pendingLabel="Salvo…"
+                          variant={d.checked_at ? "ghost" : "default"}
+                          size="sm"
+                          className="shrink-0 rounded-full"
+                        >
+                          {d.checked_at ? "Togli verifica" : "Verifica"}
+                        </PendingButton>
+                      </form>
+                    )}
+                  </div>
+                  <span className="text-sm text-muted-foreground">
+                    {items.length === 0
+                      ? "Ancora senza basi"
+                      : items
+                          .map((i) => `${i.bases?.name ?? "?"} ${i.grams} g${i.choice_group != null ? " (a scelta)" : ""}`)
+                          .join(" · ")}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <DietPlanImport
+        bases={bases ?? []}
+        who="nutrizionista"
+        readPlan={readDietPlan}
+        savePlan={createDishesForPatient.bind(null, patientId)}
+      />
 
       <section className="flex flex-col gap-4 rounded-[28px] border bg-card p-5">
         <h2 className="section-title">Ordini degli ultimi {DAYS} giorni</h2>

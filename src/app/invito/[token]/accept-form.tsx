@@ -15,8 +15,8 @@ export function AcceptForm({ token }: { token: string }) {
     return (
       <div className="flex flex-col gap-4">
         <p className="rounded-lg bg-primary/10 p-4 text-primary">
-          Fatto! Ora sei collegato a <strong>{state.nutritionist}</strong>. Troverai qui i pasti tipo
-          appena li avrà preparati.
+          Fatto! Ora sei collegato a <strong>{state.nutritionist}</strong>. Potrà verificare i tuoi
+          piatti e creartene di nuovi dal tuo piano.
         </p>
         <Button asChild size="lg" className="h-12 rounded-full text-base">
           <Link href="/home">Vai alla tua settimana</Link>

@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { MealBlob } from "@/components/brand";
+import { CheckedBadge } from "@/components/checked-badge";
 
 type Item = { id: string; baseId: string; name: string; grams: number; category: string; group: number | null };
 
@@ -191,6 +192,7 @@ export function OrderForm({
                 <span className="text-xs font-semibold uppercase text-muted-foreground">
                   {SLOT_LABEL[t.slot]}
                 </span>
+                {t.verified && <CheckedBadge className="mt-1" />}
               </span>
               <MealBlob items={t.id === templateId ? items : chosenItems(t, {})} size={40} />
             </span>

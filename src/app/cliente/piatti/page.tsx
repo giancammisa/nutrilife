@@ -8,7 +8,9 @@ import { Label } from "@/components/ui/label";
 import { requireProfile } from "@/lib/auth";
 import { BASE_CATEGORIES, categoryLabel } from "@/lib/allergens";
 import { createClient } from "@/lib/supabase/server";
-import { addDishItem, archiveDish, createDish, removeDishItem, updateDishGrams } from "../actions";
+import { addDishItem, archiveDish, createDish, createMyDishesFromPlan, readMyDietPlan, removeDishItem, updateDishGrams } from "../actions";
+import { CheckedBadge } from "@/components/checked-badge";
+import { DietPlanImport } from "@/components/diet-plan-import";
 
 export const metadata = { title: "I miei piatti · NutriLife" };
 
@@ -16,6 +18,7 @@ type Dish = {
   id: string;
   name: string;
   meal_slot: "pranzo" | "cena";
+  checked_at: string | null;
   meal_template_items: {
     id: string;
     grams: number;
@@ -34,7 +37,7 @@ export default async function PiattiPage() {
   const [{ data: dishData }, { data: bases }] = await Promise.all([
     supabase
       .from("meal_templates")
-      .select("id, name, meal_slot, meal_template_items(id, grams, choice_group, bases(id, name, category))")
+      .select("id, name, meal_slot, checked_at, meal_template_items(id, grams, choice_group, bases(id, name, category))")
       .eq("patient_id", profile.id)
       .is("nutritionist_id", null)
       .eq("active", true)
@@ -54,6 +57,8 @@ export default async function PiattiPage() {
       {dishes.map((d) => (
         <DishCard key={d.id} dish={d} bases={bases ?? []} />
       ))}
+
+      <DietPlanImport bases={bases ?? []} who="cliente" readPlan={readMyDietPlan} savePlan={createMyDishesFromPlan} />
 
       <section className="flex flex-col gap-4 rounded-[28px] border bg-card p-5">
         <h2 className="section-title">Nuovo piatto</h2>
@@ -106,6 +111,7 @@ function DishCard({ dish: d, bases }: { dish: Dish; bases: { id: string; name: s
           <span className="text-sm text-muted-foreground">
             {SLOT_LABEL[d.meal_slot]} · <span className="num text-foreground">{total} g</span> in tutto
           </span>
+          {d.checked_at && <CheckedBadge className="mt-1" />}
         </div>
         {shown.length > 0 && (
           <MealBlob items={shown.map((i) => ({ category: i.bases?.category ?? "altro", grams: i.grams }))} size={48} />
@@ -113,6 +119,12 @@ function DishCard({ dish: d, bases }: { dish: Dish; bases: { id: string; name: s
       </div>
 
       {items.length === 0 && <p className="text-sm text-muted-foreground">Nessuna base. Aggiungine una qui sotto.</p>}
+      {d.checked_at && (
+        <p className="text-xs text-muted-foreground">
+          Se cambi basi, grammi, alternative o momento, il bollino si toglie finché il nutrizionista non lo verifica di
+          nuovo.
+        </p>
+      )}
 
       <ul className="flex flex-col divide-y">
         {items.map((i) => (
