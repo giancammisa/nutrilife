@@ -19,7 +19,7 @@ export type Profile = {
 };
 
 // Versione dell'informativa privacy: se cambia il testo, si aumenta e tutti ridanno il consenso.
-export const PRIVACY_VERSION = "2026-11-23";
+export const PRIVACY_VERSION = "2026-12-05";
 
 // Consenso valido solo se dato sull'informativa attuale.
 export function hasCurrentConsent(profile: Profile): boolean {

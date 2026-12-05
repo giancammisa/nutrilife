@@ -24,7 +24,8 @@ export default function PrivacyPage() {
       </p>
       <h1 className="text-[2.4rem]">Informativa privacy</h1>
       <p className="text-muted-foreground">
-        NutriLife fa preparare da gastronomie partner i pasti indicati dal tuo nutrizionista.
+        NutriLife fa preparare e pesare da gastronomie partner i tuoi piatti, composti da te o dal piano
+        del tuo nutrizionista.
         Qui spieghiamo quali dati usiamo, perché e chi li vede.
       </p>
 
@@ -41,12 +42,16 @@ export default function PrivacyPage() {
             <strong>Dati di accesso e contatto:</strong> email, nome e cognome, telefono (facoltativo).
           </li>
           <li>
-            <strong>Pasti tipo:</strong> le basi e le grammature che il tuo nutrizionista inserisce
-            per te.
+            <strong>I tuoi piatti:</strong> le basi e le grammature che componi tu, che ricavi dal piano
+            del tuo nutrizionista o che lui crea per te, e se lui li ha verificati.
           </li>
           <li>
             <strong>Ordini:</strong> giorno, pasto, gastronomia, prezzo e stato (confermato, pronto,
             ritirato, annullato).
+          </li>
+          <li>
+            <strong>Progressi e Gold:</strong> punti e serie calcolati dai pasti ritirati; il Gold
+            contiene solo la data e il nome del nutrizionista che lo assegna.
           </li>
           <li>
             <strong>Allergie e intolleranze</strong> (dati relativi alla salute), solo se decidi di
@@ -60,6 +65,11 @@ export default function PrivacyPage() {
         <p>
           Non raccogliamo anamnesi, peso, misure, esami né il piano alimentare completo, che resta
           al tuo nutrizionista.
+        </p>
+        <p>
+          <strong>Se carichi il piano dieta</strong> (PDF o foto), il file viene letto da un servizio di
+          intelligenza artificiale solo per proporti i piatti, poi viene scartato: NutriLife non lo salva.
+          Prima di caricarlo ti chiediamo di coprire nome, peso, esami e gli altri dati personali.
         </p>
       </Section>
 
@@ -81,8 +91,10 @@ export default function PrivacyPage() {
             <strong>Tu:</strong> tutti i tuoi dati.
           </li>
           <li>
-            <strong>Il tuo nutrizionista:</strong> il tuo nome, la tua email, le allergie che hai
-            indicato e i pasti tipo che prepara per te. Non vede i tuoi ordini.
+            <strong>Il tuo nutrizionista</strong> (solo se ti colleghi tramite il suo invito): il tuo
+            nome, la tua email e i tuoi piatti, per verificarli. Vede i pasti che hai ritirato negli
+            ultimi 90 giorni solo se attivi &quot;Condividi i miei ordini&quot;. Puoi scollegarlo quando
+            vuoi.
           </li>
           <li>
             <strong>La gastronomia che scegli:</strong> solo il tuo nome e cosa preparare (basi,
@@ -99,8 +111,9 @@ export default function PrivacyPage() {
         <p>
           I dati sono conservati da fornitori che agiscono per nostro conto: Supabase (database e
           accesso, server nell&apos;Unione Europea, Francoforte), Resend (invio delle email con il
-          codice di accesso) e Vercel (pubblicazione dell&apos;app). [Da verificare con il consulente:
-          accordi di trattamento e trasferimenti fuori UE dei fornitori.]
+          codice di accesso), Vercel (pubblicazione dell&apos;app) e Anthropic (lettura del piano dieta
+          con l&apos;intelligenza artificiale, solo se lo carichi). [Da verificare con il consulente:
+          accordi di trattamento, conservazione presso i fornitori e trasferimenti fuori UE.]
         </p>
       </Section>
 

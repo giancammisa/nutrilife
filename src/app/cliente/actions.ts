@@ -7,6 +7,7 @@ import { isAllergenCode } from "@/lib/allergens";
 import { DATE_RE } from "@/lib/dates";
 import { text, UUID, uuid, type FormState } from "@/lib/form";
 import { createClient } from "@/lib/supabase/server";
+import { cleanReviewedMeals, readPlanFromForm, type PlanResult, type ReviewedMeal } from "@/lib/diet-plan";
 
 async function client() {
   const profile = await requireProfile(["cliente"]);
@@ -123,6 +124,7 @@ export async function cancelOrder(_prev: FormState, formData: FormData): Promise
 
 // ── I miei piatti (cliente senza nutrizionista, o in aggiunta) ──
 // Il database permette al cliente di modificare solo i piatti suoi (senza nutrizionista).
+// Se il piatto era verificato dal nutrizionista e cambia, la verifica decade (lo fa il database).
 
 const DISH_SLOTS = ["pranzo", "cena"];
 
@@ -228,4 +230,41 @@ export async function setShareOrders(formData: FormData): Promise<void> {
   const { profile, supabase } = await client();
   await supabase.from("profiles").update({ share_orders: formData.get("share") === "true" }).eq("id", profile.id);
   revalidatePath("/cliente");
+}
+
+export async function unlinkNutritionist(): Promise<void> {
+  const { supabase } = await client();
+  await supabase.rpc("unlink_my_nutritionist");
+  revalidatePath("/cliente");
+  revalidatePath("/cliente/piatti");
+}
+
+// ── Piatti dal piano dieta (PDF o foto) ─────────────────
+// Il cliente carica il piano che gli ha dato il nutrizionista. L'AI propone i piatti,
+// il cliente li rivede e li conferma. Il file non viene salvato. I piatti sono suoi
+// e NON sono verificati: il bollino lo mette solo il nutrizionista collegato.
+
+export async function readMyDietPlan(formData: FormData): Promise<PlanResult> {
+  const { supabase } = await client();
+  const { data: catalog } = await supabase.from("bases").select("id, name, category").eq("active", true).order("name");
+  return readPlanFromForm(formData, catalog ?? []);
+}
+
+export async function createMyDishesFromPlan(meals: ReviewedMeal[]): Promise<{ error: string | null; ok: string | null }> {
+  const cleaned = cleanReviewedMeals(meals);
+  if ("error" in cleaned) return { error: cleaned.error, ok: null };
+
+  const { profile, supabase } = await client();
+  const { data, error } = await supabase.rpc("create_dishes_from_plan", { p_patient: profile.id, p_meals: cleaned.meals });
+  if (error) {
+    if (error.message.includes("Base non valida")) {
+      return { error: "Una delle basi non è più nel catalogo: sceglila di nuovo.", ok: null };
+    }
+    return { error: "Salvataggio non riuscito. Riprova.", ok: null };
+  }
+
+  revalidatePath("/cliente/piatti");
+  revalidatePath("/cliente");
+  const n = Number(data) || cleaned.meals.length;
+  return { error: null, ok: `${n} ${n === 1 ? "piatto creato" : "piatti creati"}. Li trovi qui sotto.` };
 }

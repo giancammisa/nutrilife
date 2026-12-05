@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FileUp, Plus, Trash2 } from "lucide-react";
-import { createTemplatesFromPlan, readDietPlan, type ReviewedMeal } from "../../actions";
+import type { PlanResult, ReviewedMeal } from "@/lib/diet-plan";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -32,7 +32,20 @@ async function shrinkImage(file: File): Promise<File> {
   return blob ? new File([blob], "piano.jpg", { type: "image/jpeg" }) : file;
 }
 
-export function DietPlanImport({ patientId, bases }: { patientId: string; bases: Base[] }) {
+// Usato da due persone con le stesse regole:
+// - il cliente, per sé (piatti suoi, non verificati);
+// - il nutrizionista collegato, per il paziente (piatti del paziente, già verificati).
+export function DietPlanImport({
+  bases,
+  who,
+  readPlan,
+  savePlan,
+}: {
+  bases: Base[];
+  who: "cliente" | "nutrizionista";
+  readPlan: (formData: FormData) => Promise<PlanResult>;
+  savePlan: (meals: ReviewedMeal[]) => Promise<{ error: string | null; ok: string | null }>;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [file, setFile] = useState<File | null>(null);
@@ -56,7 +69,7 @@ export function DietPlanImport({ patientId, bases }: { patientId: string; bases:
       const fd = new FormData();
       fd.set("file", small);
       if (privacy) fd.set("privacy", "on");
-      const res = await readDietPlan(fd);
+      const res = await readPlan(fd);
       if (!res.ok) return setError(res.error);
       setWarnings(res.plan.warnings);
       setMeals(
@@ -82,7 +95,7 @@ export function DietPlanImport({ patientId, bases }: { patientId: string; bases:
       items: m.items.map((i) => ({ base_id: i.base_id, grams: i.grams, choice_group: i.choice_group })),
     }));
     start(async () => {
-      const res = await createTemplatesFromPlan(patientId, payload);
+      const res = await savePlan(payload);
       if (res.error) return setError(res.error);
       setOk(res.ok);
       setMeals(null);
@@ -102,9 +115,11 @@ export function DietPlanImport({ patientId, bases }: { patientId: string; bases:
   return (
     <section className="flex flex-col gap-4 rounded-[28px] border bg-card p-5">
       <div className="flex flex-col gap-1">
-        <h2 className="section-title">Crea dal piano dieta</h2>
+        <h2 className="section-title">{who === "cliente" ? "Carica il tuo piano" : "Crea dal piano dieta"}</h2>
         <p className="text-sm text-muted-foreground">
-          Carica il PDF o una foto del piano: l&apos;AI propone i pasti tipo, tu li controlli e li confermi.
+          {who === "cliente"
+            ? "Hai il piano del tuo nutrizionista? Carica il PDF o una foto: l'AI propone i piatti, tu li controlli e li confermi."
+            : "Carica il PDF o una foto del piano: l'AI propone i piatti, tu li controlli e li confermi. Restano del paziente, già verificati da te."}
         </p>
       </div>
 
@@ -123,8 +138,9 @@ export function DietPlanImport({ patientId, bases }: { patientId: string; bases:
           <div className="flex items-start gap-3 rounded-[20px] bg-warning/10 p-3 text-sm">
             <Checkbox id="plan-privacy" checked={privacy} onCheckedChange={(v) => setPrivacy(v === true)} className="mt-0.5" />
             <Label htmlFor="plan-privacy" className="leading-relaxed font-normal">
-              Ho coperto nome, peso, esami e altri dati personali del paziente. Il file viene letto dall&apos;AI e non
-              viene salvato.
+              {who === "cliente"
+                ? "Ho coperto nome, peso, esami e gli altri dati personali. Il file viene letto dall'AI e non viene salvato."
+                : "Ho coperto nome, peso, esami e gli altri dati personali del paziente. Il file viene letto dall'AI e non viene salvato."}
             </Label>
           </div>
           <Button type="button" onClick={read} disabled={pending || !file || !privacy} className="h-12 rounded-full text-base">
@@ -138,7 +154,7 @@ export function DietPlanImport({ patientId, bases }: { patientId: string; bases:
         <div className="flex flex-col gap-5">
           <p className="rounded-[20px] bg-lemon p-3 text-sm text-ink">
             <strong>Controlla tutto prima di confermare:</strong> l&apos;AI può sbagliare a leggere. Niente è salvato
-            finché non premi &quot;Crea pasti tipo&quot;.
+            finché non premi &quot;Crea&quot;.
           </p>
           {warnings.length > 0 && (
             <ul className="flex list-disc flex-col gap-1 rounded-[20px] bg-warning/10 p-3 pl-7 text-sm">
@@ -210,7 +226,7 @@ export function DietPlanImport({ patientId, bases }: { patientId: string; bases:
                       max={50}
                       placeholder="—"
                       aria-label="Gruppo di alternative (vuoto se fissa)"
-                      title="Stesso numero = alternative tra cui il paziente sceglie. Vuoto = base fissa."
+                      title="Stesso numero = alternative tra cui scegliere quando ordini. Vuoto = base fissa."
                       value={i.choice_group ?? ""}
                       onChange={(e) => patchItem(m.key, i.key, { choice_group: e.target.value ? Number(e.target.value) : null })}
                       className="h-11 w-16 text-base"
@@ -234,11 +250,12 @@ export function DietPlanImport({ patientId, bases }: { patientId: string; bases:
           ))}
 
           <p className="text-xs text-muted-foreground">
-            Il numero nel campo piccolo è il gruppo di alternative: stesso numero = il paziente sceglie una di quelle basi.
+            Il numero nel campo piccolo è il gruppo di alternative: stesso numero = quando ordini scegli una di quelle
+            basi.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={save} disabled={pending || meals.length === 0} className="h-12 rounded-full text-base">
-              {pending ? "Creazione…" : `Crea ${meals.length} ${meals.length === 1 ? "pasto tipo" : "pasti tipo"}`}
+              {pending ? "Creazione…" : `Crea ${meals.length} ${meals.length === 1 ? "piatto" : "piatti"}`}
             </Button>
             <Button type="button" variant="outline" onClick={() => setMeals(null)} disabled={pending} className="h-12 rounded-full">
               Annulla

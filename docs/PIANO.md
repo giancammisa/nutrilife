@@ -93,3 +93,14 @@ Scelta: l'app **non controlla la dieta**. Un piano a regole (parti, grammi, gior
 - SQL `0015_ordini_liberi_gold.sql`: colonna `profiles.share_orders`, funzione `patient_orders`, tabella `gold_awards` con RLS. SQL `0015` eseguito su Supabase (27/11/2026).
 
 **Idee per dopo (non decise):** grammi crudo→cotto sulle basi e sull'etichetta; data di preparazione e "consumare entro" sull'etichetta; note di preparazione per la cucina.
+
+## Passo 16 · Il cliente carica il piano, il nutrizionista verifica (deciso il 05/12/2026)
+Rivede in parte il passo 15: il caricamento del piano torna, ma lo fa **il cliente**.
+- **Caricamento dal cliente:** in "I miei piatti" il cliente carica il PDF o la foto del piano (di solito dato dal nutrizionista), anche senza nutrizionista collegato. Stesso lettore AI (`src/lib/diet-plan.ts`) e stessa revisione (`src/components/diet-plan-import.tsx`). I piatti sono suoi (`nutritionist_id` vuoto) e non verificati. Il file non viene salvato; si chiede di coprire i dati personali.
+- **Il nutrizionista collegato** può ancora caricare il piano per il paziente, dalla scheda del paziente: i piatti restano **del paziente** e nascono già verificati.
+- **Nutrizionista = verifica, non proprietà:** un solo nutrizionista per cliente, collegamento facoltativo. Il nutrizionista vede i piatti del paziente e li segna "Verificato dal nutrizionista" (`set_dish_checked`). **Se il cliente cambia basi, grammi, alternative o momento, la verifica decade da sola** (trigger nel database). Cambiare solo il nome non la toglie.
+- **Scollega:** il cliente può scollegare il nutrizionista dalla sua settimana. La condivisione degli ordini si spegne; piatti, verifiche già fatte e Gold restano.
+- **Ordini:** ogni ordine si ricorda se il piatto era verificato in quel momento (`orders.dish_checked`); il bollino compare nello storico solo per quegli ordini.
+- **Punti e storie:** invariati. I punti valgono su tutti i pasti ritirati; le card non parlano di piatti verificati (solo la card Gold dice "valutato dal mio nutrizionista").
+- **Informativa:** aggiornata (piatti, caricamento del piano con l'AI di Anthropic, cosa vede il nutrizionista, Gold). Nuova versione `2026-12-05`: tutti ridanno il consenso al prossimo accesso.
+- SQL `0016_piano_cliente_verifica.sql`: colonne `checked_by`/`checked_at` su `meal_templates` (il cliente non le può scrivere), trigger che tolgono la verifica, funzioni `create_dishes_from_plan`, `set_dish_checked`, `unlink_my_nutritionist`, colonna `orders.dish_checked`. Provato su un database di prova per cliente, altro cliente, nutrizionista collegato e non, cucina, admin e anonimo. **Da eseguire su Supabase prima di usare il nuovo codice.**
