@@ -1,7 +1,7 @@
-# NutriLife — istruzioni per Claude Code
+# Nutridot — istruzioni per Claude Code
 
 ## Chi sono e come lavorare con me
-- Sono Gianvito, fondatore di NutriLife, ad Altamura. **Non sono uno sviluppatore professionista.**
+- Sono Gianvito, fondatore di Nutridot, ad Altamura. **Non sono uno sviluppatore professionista.**
 - Rispondi sempre in **italiano**.
 - Spiegami le scelte tecniche in parole semplici, in 2-3 righe, prima di farle. Non darle per scontate.
 - Lavora a **piccoli passi**: un pezzo alla volta, verificato e funzionante, poi un commit su GitHub con un messaggio chiaro in italiano.
@@ -10,8 +10,8 @@
 - Quando hai bisogno che io faccia qualcosa (creare un account, copiare una chiave), dammi istruzioni passo per passo.
 
 ## Il prodotto
-NutriLife è il servizio che fa **cucinare il piano del nutrizionista** da una gastronomia di Altamura.
-Tormentone del brand: **"Dimmelo prima"**: il cliente ordina il giorno prima, la cucina gli prepara il pasto già pesato.
+Nutridot è il servizio che fa **cucinare il piano del nutrizionista** da una gastronomia di Altamura.
+Marchio: **Nutridot** · *Cucina 3.0* — claim: **"Le tue dosi pesate, pronte da ritirare."** Il cliente ordina il giorno prima, la gastronomia prepara il pasto già pesato, il cliente passa a ritirarlo: nessuna consegna. Regole di linguaggio: mai "consegna", mai "a puntino"; per la precisione si dice "al grammo". Si scrive sempre "Nutridot" (N maiuscola, resto minuscolo). Identità completa nel documento BRAND del progetto.
 
 Tre utenti:
 1. **Nutrizionista**: inserisce per ogni paziente 3-4 "pasti tipo" (basi + grammature) e lo invita con un link. Non scrive l'intero piano: quello resta nel suo software.

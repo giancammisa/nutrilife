@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getProfile, getUserId } from "@/lib/auth";
 import { LoginForm } from "./login-form";
 
-export const metadata = { title: "Accedi · NutriLife" };
+export const metadata = { title: "Accedi · Nutridot" };
 
 export default async function AccediPage({ searchParams }: PageProps<"/accedi">) {
   if (await getProfile()) redirect("/home");
@@ -21,7 +21,7 @@ export default async function AccediPage({ searchParams }: PageProps<"/accedi">)
     <PlainShell>
       <div className="flex flex-col gap-2">
         <h1 className="text-[2.4rem]">Accedi</h1>
-        <p className="text-muted-foreground">Bentornato su NutriLife.</p>
+        <p className="text-muted-foreground">Bentornato su Nutridot.</p>
       </div>
       <AuthStage photo="uva-rosa">
         <LoginForm initialError={initialError} />

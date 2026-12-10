@@ -1,5 +1,5 @@
 ---
-name: NutriLife
+name: Nutridot
 description: Cucina 3.0 — il piano del nutrizionista, cucinato e pesato al grammo da laboratori artigiani vicino a te.
 colors:
   ink: "#0B0B0B"
@@ -178,7 +178,7 @@ components:
     padding: "4px 10px"
 ---
 
-# Design System: NutriLife
+# Design System: Nutridot
 
 ## Overview
 "Cucina 3.0" di giorno: un pannello di precisione per il cibo. **Fondo salvia chiaro** che sfuma nel **grigio chiaro**, schede di **vetro bianco** (traslucide e sfocate), e accanto **schede piene a colori chiari** (lime, verde leggero, grigio) con testo nero. Il **nero** è riservato a ciò che si preme e conta: Accedi, Ordina, Conferma, Esci, la freccia di ritorno, la barra del totale. Titoli e numeri in **Urbanist sottile e grande**. Foto di cibo in controluce qua e là.
@@ -224,11 +224,11 @@ Ruolo in vetro; "Prova" in lime; allergeni rosso 10%, nessun allergene verde 12%
 ### Cards / Containers
 Schede di vetro bianco; schede piene (lime, menta, azzurro) con testo nero e secondario al 65–75% di nero.
 ### Navigation
-Intestazione di vetro bianco: segno + NutriLife a sinistra; "Prova", ruolo e Esci (cerchio nero) a destra. Ritorno: pillola di vetro con freccia in un cerchio nero.
+Intestazione di vetro bianco: segno + Nutridot a sinistra; "Prova", ruolo e Esci (cerchio nero) a destra. Ritorno: pillola di vetro con freccia in un cerchio nero.
 ### Nastro dei giorni (cliente)
 `DayArc` in `src/app/cliente/day-arc.tsx`: su fondo piatto, un **banner ad arco di vetro** (una grande ciambella: anello esterno di vetro sfumato dal rosa `#F4B3AC` al bianco, così si stacca dai bollini bianchi, a taglio vivo (nessun bordo); interno salvia scuro `#D3DCCC`) a tutta larghezza. Fascia spessa 66px, quanto i bollini laterali: quello al centro sborda. I 7 giorni sono bollini bianchi da 76px che scorrono a metà della fascia: al centro più grandi (×1.14) con contorno nero e trattino nero sotto, ai lati più piccoli (×0.84) e più in basso. Giorno già ordinato: bollino lime con spunta nera; ordini chiusi senza ordine: sbiadito. Dentro l'arco, sotto: data, orario limite, ordini del giorno (schede lime) o pulsante nero Ordina. Tastiera: frecce sinistra/destra.
 ### Segno animato (prima pagina)
-`AnimatedMark` in `src/components/brand.tsx`: il segno dei tre cerchi in grande (128px) accanto al logotipo "NutriLife" (4.2rem/600, si restringe sugli schermi stretti) con sotto il motto "Cucina 3.0" (2rem); il segno sta in alto a destra, allineato al logotipo. Cerchi nei colori del pasto (verde verdura, lime carboidrato, rosa proteina) con la silhouette nera fusa sotto; si allontanano e si riavvicinano (6–8 s) e il collo nero li tiene uniti. Fermo con "riduci movimento".
+`AnimatedMark` in `src/components/brand.tsx`: il segno dei tre cerchi in grande (128px) accanto al logotipo "Nutridot" (4.2rem/600, si restringe sugli schermi stretti) con sotto il motto "Cucina 3.0" (2rem); il segno sta in alto a destra, allineato al logotipo. Cerchi nei colori del pasto (verde verdura, lime carboidrato, rosa proteina) con la silhouette nera fusa sotto; si allontanano e si riavvicinano (6–8 s) e il collo nero li tiene uniti. Fermo con "riduci movimento".
 ### Accesso
 `AuthStage` in `src/components/auth-stage.tsx`: lo stesso sistema della prima pagina. Sfondo "acqua", titolo, poi una scheda con la foto a tutta superficie (Accedi: uva rosa; prova: pompelmo) e sopra, in basso, una scheda di vetro bianco leggera con il modulo e il pulsante nero. Niente schede nere grandi: la foto resta protagonista.
 ### Più punti vendita (ordina)

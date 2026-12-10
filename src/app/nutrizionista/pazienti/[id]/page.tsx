@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Award, Lock } from "lucide-react";
-import { RoleArea } from "@/components/role-area";
+import { RoleArea, Columns, Col } from "@/components/role-area";
 import { PendingButton } from "@/components/pending-button";
 import { requireProfile } from "@/lib/auth";
 import { BASE_CATEGORIES, categoryLabel } from "@/lib/allergens";
@@ -11,7 +11,7 @@ import { awardGold, createDishesForPatient, readDietPlan, removeGold, setDishChe
 import { CheckedBadge } from "@/components/checked-badge";
 import { DietPlanImport } from "@/components/diet-plan-import";
 
-export const metadata = { title: "Paziente · NutriLife" };
+export const metadata = { title: "Paziente · Nutridot" };
 
 // Il nutrizionista non è il proprietario dei piatti: li VERIFICA (bollino) o li crea dal piano dieta
 // per il paziente (piatti del paziente, già verificati). Al controllo guarda come ha ordinato
@@ -105,185 +105,198 @@ export default async function PazientePage({ params }: PageProps<"/nutrizionista
         Gold. Il paziente lo vede nei suoi progressi e può condividerlo.
       </p>
 
-      <section className="flex flex-col gap-4 rounded-[28px] border bg-card p-5">
-        <div className="flex flex-col gap-1">
-          <h2 className="section-title">Piatti di {name}</h2>
-          <p className="text-sm text-muted-foreground">
-            Sono suoi. Verificali per dargli il bollino &quot;Verificato dal nutrizionista&quot;. Se li cambia, il
-            bollino si toglie da solo.
-          </p>
-        </div>
-        {dishes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nessun piatto per ora. Puoi crearli dal piano dieta qui sotto.</p>
-        ) : (
-          <ul className="flex flex-col divide-y">
-            {dishes.map((d) => {
-              const items = [...d.meal_template_items].sort(
-                (a, b) =>
-                  catOrder(a.bases?.category ?? "") - catOrder(b.bases?.category ?? "") ||
-                  (a.choice_group ?? 0) - (b.choice_group ?? 0),
-              );
-              return (
-                <li key={d.id} className="flex flex-col gap-2 py-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex flex-col gap-1">
-                      <span className="card-title">{d.name}</span>
-                      <span className="text-xs font-semibold uppercase text-muted-foreground">{SLOT_LABEL[d.meal_slot]}</span>
-                      {d.checked_at && <CheckedBadge />}
-                    </div>
-                    {items.length > 0 && (
-                      <form action={setDishChecked}>
-                        <input type="hidden" name="template_id" value={d.id} />
+      <Columns>
+        <Col>
+          <section className="flex flex-col gap-4 rounded-[28px] border bg-card p-5">
+            <div className="flex flex-col gap-1">
+              <h2 className="section-title">Piatti di {name}</h2>
+              <p className="text-sm text-muted-foreground">
+                Sono suoi. Verificali per dargli il bollino &quot;Verificato dal nutrizionista&quot;. Se li cambia, il
+                bollino si toglie da solo.
+              </p>
+            </div>
+            {dishes.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Nessun piatto per ora. Puoi crearli dal piano dieta.</p>
+            ) : (
+              <ul className="flex flex-col divide-y">
+                {dishes.map((d) => {
+                  const items = [...d.meal_template_items].sort(
+                    (a, b) =>
+                      catOrder(a.bases?.category ?? "") - catOrder(b.bases?.category ?? "") ||
+                      (a.choice_group ?? 0) - (b.choice_group ?? 0),
+                  );
+                  return (
+                    <li key={d.id} className="flex flex-col gap-2 py-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex flex-col gap-1">
+                          <span className="card-title">{d.name}</span>
+                          <span className="text-xs font-semibold uppercase text-muted-foreground">
+                            {SLOT_LABEL[d.meal_slot]}
+                          </span>
+                          {d.checked_at && <CheckedBadge />}
+                        </div>
+                        {items.length > 0 && (
+                          <form action={setDishChecked}>
+                            <input type="hidden" name="template_id" value={d.id} />
+                            <input type="hidden" name="patient_id" value={patientId} />
+                            <input type="hidden" name="checked" value={d.checked_at ? "false" : "true"} />
+                            <PendingButton
+                              pendingLabel="Salvo…"
+                              variant={d.checked_at ? "ghost" : "default"}
+                              size="sm"
+                              className="shrink-0 rounded-full"
+                            >
+                              {d.checked_at ? "Togli verifica" : "Verifica"}
+                            </PendingButton>
+                          </form>
+                        )}
+                      </div>
+                      <span className="text-sm text-muted-foreground">
+                        {items.length === 0
+                          ? "Ancora senza basi"
+                          : items
+                              .map((i) => `${i.bases?.name ?? "?"} ${i.grams} g${i.choice_group != null ? " (a scelta)" : ""}`)
+                              .join(" · ")}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </Col>
+        <Col>
+          <DietPlanImport
+            bases={bases ?? []}
+            who="nutrizionista"
+            readPlan={readDietPlan}
+            savePlan={createDishesForPatient.bind(null, patientId)}
+          />
+        </Col>
+      </Columns>
+
+      <Columns>
+        <Col>
+          <section className="flex flex-col gap-4 rounded-[28px] border bg-card p-5">
+            <h2 className="section-title">Ordini degli ultimi {DAYS} giorni</h2>
+
+            {!summary ? (
+              <p className="text-sm text-muted-foreground">Riepilogo non disponibile in questo momento.</p>
+            ) : !summary.shared ? (
+              <p className="flex items-start gap-3 rounded-[20px] bg-muted p-4 text-sm">
+                <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <span>
+                  {name} non ha ancora condiviso i suoi ordini con te. Può attivarlo dalla sua app, in &quot;La mia
+                  settimana&quot;.
+                </span>
+              </p>
+            ) : list.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Nessun pasto ritirato negli ultimi {DAYS} giorni.</p>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1 rounded-[20px] bg-grad-lime p-4 text-ink">
+                    <span className="display text-4xl">{list.length}</span>
+                    <span className="text-sm font-semibold">pasti ritirati</span>
+                  </div>
+                  <div className="flex flex-col gap-1 rounded-[20px] bg-grad-leaf p-4 text-ink">
+                    <span className="display text-4xl">{weeksDone}</span>
+                    <span className="text-sm font-semibold">settimane con {WEEK_TARGET}+ pasti</span>
+                  </div>
+                </div>
+
+                {avg.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    <h3 className="card-title">In media per pasto</h3>
+                    <ul className="flex flex-col gap-1">
+                      {avg.map((a) => (
+                        <li key={a.label} className="flex justify-between gap-3 text-sm">
+                          <span>{a.label}</span>
+                          <span className="num">{a.grams} g</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="flex flex-col gap-2">
+                  <h3 className="card-title">Basi più ordinate</h3>
+                  <ul className="flex flex-wrap gap-2">
+                    {top.map(([base, n]) => (
+                      <li key={base} className="rounded-full border bg-white/70 px-3 py-1 text-sm">
+                        {base} <span className="num text-muted-foreground">×{n}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <h3 className="card-title">Ultimi pasti</h3>
+                  <ul className="flex flex-col divide-y">
+                    {list.slice(0, 12).map((m, i) => (
+                      <li key={i} className="flex flex-col gap-1 py-3">
+                        <span className="text-sm font-semibold">
+                          {formatDay(m.date)} · {SLOT_LABEL[m.slot]}
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                          {m.items.map((it) => `${it.base} ${it.grams} g`).join(" · ")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </>
+            )}
+          </section>
+        </Col>
+
+        <Col>
+          <section className="flex flex-col gap-4 rounded-[28px] bg-ink p-5 text-paper">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex size-11 items-center justify-center rounded-full bg-lemon text-ink">
+                <Award className="size-5" aria-hidden />
+              </span>
+              <h2 className="section-title">Gold</h2>
+            </div>
+            <p className="text-sm text-paper/75">
+              Assegnalo dopo il controllo, quando gli obiettivi concordati sono raggiunti. Non contiene note né dati
+              sanitari: solo la data e il tuo nome.
+            </p>
+            {golds.length > 0 && (
+              <ul className="flex flex-col gap-2">
+                {golds.map((g) => (
+                  <li key={g.id} className="flex items-center justify-between gap-3 rounded-[18px] bg-white/10 px-4 py-2 text-sm">
+                    <span>Gold del {formatDay(g.awarded_on)}</span>
+                    {g.nutritionist_id === profile.id && (
+                      <form action={removeGold}>
+                        <input type="hidden" name="gold_id" value={g.id} />
                         <input type="hidden" name="patient_id" value={patientId} />
-                        <input type="hidden" name="checked" value={d.checked_at ? "false" : "true"} />
                         <PendingButton
-                          pendingLabel="Salvo…"
-                          variant={d.checked_at ? "ghost" : "default"}
+                          pendingLabel="Tolgo…"
+                          variant="ghost"
                           size="sm"
-                          className="shrink-0 rounded-full"
+                          className="text-paper hover:bg-white/10 hover:text-paper"
                         >
-                          {d.checked_at ? "Togli verifica" : "Verifica"}
+                          Togli
                         </PendingButton>
                       </form>
                     )}
-                  </div>
-                  <span className="text-sm text-muted-foreground">
-                    {items.length === 0
-                      ? "Ancora senza basi"
-                      : items
-                          .map((i) => `${i.bases?.name ?? "?"} ${i.grams} g${i.choice_group != null ? " (a scelta)" : ""}`)
-                          .join(" · ")}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      <DietPlanImport
-        bases={bases ?? []}
-        who="nutrizionista"
-        readPlan={readDietPlan}
-        savePlan={createDishesForPatient.bind(null, patientId)}
-      />
-
-      <section className="flex flex-col gap-4 rounded-[28px] border bg-card p-5">
-        <h2 className="section-title">Ordini degli ultimi {DAYS} giorni</h2>
-
-        {!summary ? (
-          <p className="text-sm text-muted-foreground">Riepilogo non disponibile in questo momento.</p>
-        ) : !summary.shared ? (
-          <p className="flex items-start gap-3 rounded-[20px] bg-muted p-4 text-sm">
-            <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span>
-              {name} non ha ancora condiviso i suoi ordini con te. Può attivarlo dalla sua app, in &quot;La mia
-              settimana&quot;.
-            </span>
-          </p>
-        ) : list.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nessun pasto ritirato negli ultimi {DAYS} giorni.</p>
-        ) : (
-          <>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1 rounded-[20px] bg-grad-lime p-4 text-ink">
-                <span className="display text-4xl">{list.length}</span>
-                <span className="text-sm font-semibold">pasti ritirati</span>
-              </div>
-              <div className="flex flex-col gap-1 rounded-[20px] bg-grad-leaf p-4 text-ink">
-                <span className="display text-4xl">{weeksDone}</span>
-                <span className="text-sm font-semibold">settimane con {WEEK_TARGET}+ pasti</span>
-              </div>
-            </div>
-
-            {avg.length > 0 && (
-              <div className="flex flex-col gap-2">
-                <h3 className="card-title">In media per pasto</h3>
-                <ul className="flex flex-col gap-1">
-                  {avg.map((a) => (
-                    <li key={a.label} className="flex justify-between gap-3 text-sm">
-                      <span>{a.label}</span>
-                      <span className="num">{a.grams} g</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                  </li>
+                ))}
+              </ul>
             )}
-
-            <div className="flex flex-col gap-2">
-              <h3 className="card-title">Basi più ordinate</h3>
-              <ul className="flex flex-wrap gap-2">
-                {top.map(([base, n]) => (
-                  <li key={base} className="rounded-full border bg-white/70 px-3 py-1 text-sm">
-                    {base} <span className="num text-muted-foreground">×{n}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <h3 className="card-title">Ultimi pasti</h3>
-              <ul className="flex flex-col divide-y">
-                {list.slice(0, 12).map((m, i) => (
-                  <li key={i} className="flex flex-col gap-1 py-3">
-                    <span className="text-sm font-semibold">
-                      {formatDay(m.date)} · {SLOT_LABEL[m.slot]}
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                      {m.items.map((it) => `${it.base} ${it.grams} g`).join(" · ")}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-4 rounded-[28px] bg-ink p-5 text-paper">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex size-11 items-center justify-center rounded-full bg-lemon text-ink">
-            <Award className="size-5" aria-hidden />
-          </span>
-          <h2 className="section-title">Gold</h2>
-        </div>
-        <p className="text-sm text-paper/75">
-          Assegnalo dopo il controllo, quando gli obiettivi concordati sono raggiunti. Non contiene note né dati
-          sanitari: solo la data e il tuo nome.
-        </p>
-        {golds.length > 0 && (
-          <ul className="flex flex-col gap-2">
-            {golds.map((g) => (
-              <li key={g.id} className="flex items-center justify-between gap-3 rounded-[18px] bg-white/10 px-4 py-2 text-sm">
-                <span>Gold del {formatDay(g.awarded_on)}</span>
-                {g.nutritionist_id === profile.id && (
-                  <form action={removeGold}>
-                    <input type="hidden" name="gold_id" value={g.id} />
-                    <input type="hidden" name="patient_id" value={patientId} />
-                    <PendingButton
-                      pendingLabel="Tolgo…"
-                      variant="ghost"
-                      size="sm"
-                      className="text-paper hover:bg-white/10 hover:text-paper"
-                    >
-                      Togli
-                    </PendingButton>
-                  </form>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        <form action={awardGold}>
-          <input type="hidden" name="patient_id" value={patientId} />
-          <PendingButton
-            pendingLabel="Assegno…"
-            className="h-12 w-full rounded-full bg-lemon text-base text-ink hover:bg-lemon/90"
-          >
-            <Award aria-hidden /> Assegna il Gold
-          </PendingButton>
-        </form>
-      </section>
+            <form action={awardGold}>
+              <input type="hidden" name="patient_id" value={patientId} />
+              <PendingButton
+                pendingLabel="Assegno…"
+                className="h-12 w-full rounded-full bg-lemon text-base text-ink hover:bg-lemon/90"
+              >
+                <Award aria-hidden /> Assegna il Gold
+              </PendingButton>
+            </form>
+          </section>
+        </Col>
+      </Columns>
     </RoleArea>
   );
 }

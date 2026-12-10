@@ -1,4 +1,4 @@
-# NutriLife — prima di aprire ai pazienti veri
+# Nutridot — prima di aprire ai pazienti veri
 
 Lista dal controllo finale del passo 10 (23/11/2026). Le voci con ⚠️ bloccano la partenza.
 

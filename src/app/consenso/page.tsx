@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getProfile, hasCurrentConsent } from "@/lib/auth";
 import { ConsentForm } from "./consent-form";
 
-export const metadata = { title: "Benvenuto · NutriLife" };
+export const metadata = { title: "Benvenuto · Nutridot" };
 
 export default async function ConsensoPage() {
   const profile = await getProfile();
@@ -19,7 +19,7 @@ export default async function ConsensoPage() {
         <h1 className="text-[2.4rem]">{updated ? "Informativa aggiornata" : "Benvenuto"}</h1>
         <p className="text-muted-foreground">
           {updated
-            ? "Abbiamo aggiornato l'informativa privacy. Leggila e conferma per continuare a usare NutriLife."
+            ? "Abbiamo aggiornato l'informativa privacy. Leggila e conferma per continuare a usare Nutridot."
             : "Ancora un passo. Raccogliamo solo ciò che serve per preparare i tuoi pasti: niente esami, peso o piano alimentare completo."}
         </p>
       </div>

@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
-import { RoleArea } from "@/components/role-area";
+import { RoleArea, Narrow } from "@/components/role-area";
 import { requireProfile } from "@/lib/auth";
 import { BASE_CATEGORIES } from "@/lib/allergens";
 import { addDays, DATE_RE, formatCutoff, formatDay, isOrderOpen, romeToday } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { OrderForm } from "./order-form";
 
-export const metadata = { title: "Ordina · NutriLife" };
+export const metadata = { title: "Ordina · Nutridot" };
 
 type Template = {
   id: string;
@@ -74,56 +74,58 @@ export default async function OrdinaPage({ searchParams }: PageProps<"/cliente/o
 
   return (
     <RoleArea profile={profile} title={`Ordina per ${formatDay(day)}`} back={{ href: "/cliente", label: "La mia settimana" }}>
-      <p className="text-muted-foreground">
-        Puoi ordinare o cambiare idea {formatCutoff(day, cutoffHour)}. Paghi al ritiro in gastronomia.
-      </p>
-
-      {templates.length === 0 || (kitchens ?? []).length === 0 ? (
-        <p className="rounded-lg bg-muted p-4 text-sm">
-          Al momento non ci sono pasti tipo o gastronomie disponibili.
+      <Narrow>
+        <p className="text-muted-foreground">
+          Puoi ordinare o cambiare idea {formatCutoff(day, cutoffHour)}. Paghi al ritiro in gastronomia.
         </p>
-      ) : (
-        <OrderForm
-          day={day}
-          templates={templates.map((t) => ({
-            id: t.id,
-            name: t.name,
-            slot: t.meal_slot,
-            verified: Boolean(t.checked_at),
-            taken: takenSlots.has(t.meal_slot),
-            items: [...t.meal_template_items]
-              .sort(
-                (a, b) =>
-                  catOrder(a.bases?.category ?? "") - catOrder(b.bases?.category ?? "") ||
-                  (a.choice_group ?? 0) - (b.choice_group ?? 0),
-              )
-              .map((i) => ({
-                id: i.id,
-                baseId: i.base_id,
-                name: i.bases?.name ?? "",
-                grams: i.grams,
-                category: i.bases?.category ?? "altro",
-                group: i.choice_group,
-              })),
-          }))}
-          kitchens={(kitchens ?? []).map((k) => ({
-            id: k.id,
-            name: k.name,
-            address: k.address,
-            feeCents: k.fixed_fee_cents ?? 0,
-          }))}
-          kitchenBases={kitchenBases.map((kb) => ({
-            kitchenId: kb.kitchen_id,
-            baseId: kb.base_id,
-            allergens: kb.allergens,
-            declared: kb.allergens_declared,
-            available: kb.available,
-            priceCents: kb.price_per_kg_cents,
-          }))}
-          allergies={allergies}
-          intolerances={intolerances}
-        />
-      )}
+
+        {templates.length === 0 || (kitchens ?? []).length === 0 ? (
+          <p className="rounded-lg bg-muted p-4 text-sm">
+            Al momento non ci sono piatti o gastronomie disponibili.
+          </p>
+        ) : (
+          <OrderForm
+            day={day}
+            templates={templates.map((t) => ({
+              id: t.id,
+              name: t.name,
+              slot: t.meal_slot,
+              verified: Boolean(t.checked_at),
+              taken: takenSlots.has(t.meal_slot),
+              items: [...t.meal_template_items]
+                .sort(
+                  (a, b) =>
+                    catOrder(a.bases?.category ?? "") - catOrder(b.bases?.category ?? "") ||
+                    (a.choice_group ?? 0) - (b.choice_group ?? 0),
+                )
+                .map((i) => ({
+                  id: i.id,
+                  baseId: i.base_id,
+                  name: i.bases?.name ?? "",
+                  grams: i.grams,
+                  category: i.bases?.category ?? "altro",
+                  group: i.choice_group,
+                })),
+            }))}
+            kitchens={(kitchens ?? []).map((k) => ({
+              id: k.id,
+              name: k.name,
+              address: k.address,
+              feeCents: k.fixed_fee_cents ?? 0,
+            }))}
+            kitchenBases={kitchenBases.map((kb) => ({
+              kitchenId: kb.kitchen_id,
+              baseId: kb.base_id,
+              allergens: kb.allergens,
+              declared: kb.allergens_declared,
+              available: kb.available,
+              priceCents: kb.price_per_kg_cents,
+            }))}
+            allergies={allergies}
+            intolerances={intolerances}
+          />
+        )}
+      </Narrow>
     </RoleArea>
   );
 }

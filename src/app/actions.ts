@@ -32,7 +32,7 @@ export async function giveConsent(
   const accepted = formData.get("privacy") === "on";
 
   if (fullName.length < 2) return { error: "Inserisci nome e cognome." };
-  if (!accepted) return { error: "Per usare NutriLife devi accettare l'informativa privacy." };
+  if (!accepted) return { error: "Per usare Nutridot devi accettare l'informativa privacy." };
 
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();

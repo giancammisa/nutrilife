@@ -16,14 +16,14 @@ export function ShareCard({ href, label = "Condividi" }: { href: string; label?:
       const res = await fetch(href, { cache: "no-store" });
       if (!res.ok) throw new Error("card");
       const blob = await res.blob();
-      const file = new File([blob], "nutrilife-progressi.png", { type: "image/png" });
+      const file = new File([blob], "nutridot-progressi.png", { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: "I miei progressi con NutriLife" });
+        await navigator.share({ files: [file], title: "I miei progressi con Nutridot" });
       } else {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "nutrilife-progressi.png";
+        a.download = "nutridot-progressi.png";
         a.click();
         URL.revokeObjectURL(url);
         setNote("Immagine scaricata: caricala nelle tue storie.");

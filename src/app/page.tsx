@@ -4,7 +4,7 @@ import { AnimatedMark, Wordmark } from "@/components/brand";
 import { FoodPhoto, type FotoName } from "@/components/food-art";
 import { Button } from "@/components/ui/button";
 
-// Pasto d'esempio per mostrare come NutriLife legge un piatto: non sono dati di un cliente.
+// Pasto d'esempio per mostrare come Nutridot legge un piatto: non sono dati di un cliente.
 const ESEMPIO = [
   { name: "Petto di pollo", grams: 150, color: "var(--rose)" },
   { name: "Riso basmati", grams: 80, color: "var(--lemon)" },
@@ -21,7 +21,7 @@ export default function Home() {
   return (
     <div className="relative isolate flex flex-1 flex-col">
       <header className="sticky top-0 z-30 border-b border-ink/5 bg-white/45 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-md items-center justify-between px-5 py-3">
+        <div className="mx-auto flex w-full max-w-md items-center justify-between px-5 py-3 lg:max-w-6xl lg:px-10">
           <Wordmark className="text-lg" />
           <Link href="/privacy" className="glass inline-flex h-10 items-center rounded-full px-4 text-sm font-medium hover:bg-white/90">
             Privacy
@@ -29,16 +29,17 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-5 pt-8 pb-12">
-        <section className="flex flex-col gap-4">
+      {/* Telefono: una colonna. Desktop: presentazione e pulsante a sinistra, foto a destra, i tre passi in riga sotto. */}
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-5 pt-8 pb-12 lg:grid lg:max-w-6xl lg:flex-none lg:grid-cols-2 lg:gap-x-16 lg:gap-y-8 lg:px-10 lg:pt-16 lg:pb-20">
+        <section className="flex flex-col gap-4 lg:col-start-1 lg:row-start-1 lg:self-end">
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 flex-col gap-3">
-              <h1 className="text-[min(18vw,4.2rem)] leading-[0.9] font-semibold tracking-[-0.04em] sm:text-7xl">NutriLife</h1>
-              <p className="text-[2rem] leading-none tracking-[-0.02em]">
+              <h1 className="text-[min(18vw,4.2rem)] leading-[0.9] font-semibold tracking-[-0.04em] sm:text-7xl lg:text-[6.5rem]">Nutridot</h1>
+              <p className="text-[2rem] leading-none tracking-[-0.02em] lg:text-[2.5rem]">
                 <span className="font-semibold">Cucina</span> 3.0
               </p>
             </div>
-            <AnimatedMark className="-mt-1 mr-1 w-[min(24vw,6rem)] shrink-0 sm:w-28" />
+            <AnimatedMark className="-mt-1 mr-1 w-[min(24vw,6rem)] shrink-0 sm:w-28 lg:w-36" />
           </div>
           <p className="max-w-[34ch] text-lg leading-snug text-muted-foreground">
             Il piano del tuo nutrizionista, <span className="text-foreground">cucinato e pesato al grammo</span>{" "}
@@ -47,7 +48,7 @@ export default function Home() {
         </section>
 
         {/* Il pasto in controluce su verde leggero, con la scheda di vetro sopra */}
-        <section aria-labelledby="esempio" className="bg-grad-leaf relative h-[21rem] overflow-hidden rounded-[32px]">
+        <section aria-labelledby="esempio" className="bg-grad-leaf relative h-[21rem] overflow-hidden rounded-[32px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[30rem]">
           <FoodPhoto name="cetriolo" priority className="absolute inset-0 h-full w-full object-cover object-top" />
           <div className="absolute inset-x-4 bottom-4 flex flex-col gap-2 rounded-[24px] border border-white/15 bg-ink/75 p-4 text-paper backdrop-blur-2xl">
             <div className="flex items-baseline justify-between">
@@ -70,7 +71,7 @@ export default function Home() {
           </div>
         </section>
 
-        <ol className="grid gap-3">
+        <ol className="grid gap-3 lg:col-span-2 lg:row-start-3 lg:grid-cols-3 lg:gap-5">
           {PASSI.map((p) => (
             <li key={p.n} className={`${p.bg} relative flex items-end justify-between gap-4 overflow-hidden rounded-[28px] p-5 text-ink`}>
               {p.foto && (
@@ -91,7 +92,7 @@ export default function Home() {
           ))}
         </ol>
 
-        <Button asChild size="lg" className="mt-2 h-14 text-base">
+        <Button asChild size="lg" className="mt-2 h-14 text-base lg:col-start-1 lg:row-start-2 lg:mt-0 lg:w-72 lg:self-start">
           <Link href="/home">
             Accedi
             <span className="ml-1 inline-flex size-8 items-center justify-center rounded-full bg-lemon text-ink">

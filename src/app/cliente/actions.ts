@@ -156,6 +156,27 @@ export async function createDish(_prev: FormState, formData: FormData): Promise<
   return { error: null, ok: `Piatto "${name}" creato. Ora aggiungi le basi.` };
 }
 
+export async function renameDish(_prev: FormState, formData: FormData): Promise<FormState> {
+  const templateId = uuid(formData, "template_id");
+  const name = text(formData, "name").slice(0, 60);
+  if (!templateId) return { error: "Piatto non valido.", ok: null };
+  if (name.length < 1) return { error: "Scrivi un nome.", ok: null };
+
+  const { supabase } = await client();
+  // Solo i piatti suoi (il database lo ricontrolla). Il nome non fa decadere la verifica.
+  const { data, error } = await supabase
+    .from("meal_templates")
+    .update({ name })
+    .eq("id", templateId)
+    .is("nutritionist_id", null)
+    .select("id");
+  if (error || !data?.length) return { error: dbMessage(error?.code ?? "42501"), ok: null };
+
+  revalidatePath("/cliente/piatti");
+  revalidatePath("/cliente");
+  return { error: null, ok: "Nome salvato." };
+}
+
 export async function addDishItem(_prev: FormState, formData: FormData): Promise<FormState> {
   const templateId = uuid(formData, "template_id");
   const baseId = uuid(formData, "base_id");

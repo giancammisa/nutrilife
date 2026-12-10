@@ -1,4 +1,4 @@
-import { RoleArea } from "@/components/role-area";
+import { RoleArea, Columns, Col } from "@/components/role-area";
 import { ActionForm } from "@/components/action-form";
 import { BasePicker } from "@/components/base-picker";
 import { MealBlob } from "@/components/brand";
@@ -8,11 +8,20 @@ import { Label } from "@/components/ui/label";
 import { requireProfile } from "@/lib/auth";
 import { BASE_CATEGORIES, categoryLabel } from "@/lib/allergens";
 import { createClient } from "@/lib/supabase/server";
-import { addDishItem, archiveDish, createDish, createMyDishesFromPlan, readMyDietPlan, removeDishItem, updateDishGrams } from "../actions";
+import {
+  addDishItem,
+  archiveDish,
+  createDish,
+  createMyDishesFromPlan,
+  readMyDietPlan,
+  removeDishItem,
+  renameDish,
+  updateDishGrams,
+} from "../actions";
 import { CheckedBadge } from "@/components/checked-badge";
 import { DietPlanImport } from "@/components/diet-plan-import";
 
-export const metadata = { title: "I miei piatti · NutriLife" };
+export const metadata = { title: "I miei piatti · Nutridot" };
 
 type Dish = {
   id: string;
@@ -54,34 +63,40 @@ export default async function PiattiPage() {
         te.
       </p>
 
-      {dishes.map((d) => (
-        <DishCard key={d.id} dish={d} bases={bases ?? []} />
-      ))}
+      <Columns>
+        <Col>
+          {dishes.map((d) => (
+            <DishCard key={d.id} dish={d} bases={bases ?? []} />
+          ))}
+        </Col>
 
-      <DietPlanImport bases={bases ?? []} who="cliente" readPlan={readMyDietPlan} savePlan={createMyDishesFromPlan} />
+        <Col>
+          <DietPlanImport bases={bases ?? []} who="cliente" readPlan={readMyDietPlan} savePlan={createMyDishesFromPlan} />
 
-      <section className="flex flex-col gap-4 rounded-[28px] border bg-card p-5">
-        <h2 className="section-title">Nuovo piatto</h2>
-        <ActionForm action={createDish} submitLabel="Crea piatto" resetOnSuccess>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="name">Nome</Label>
-            <Input id="name" name="name" required maxLength={60} placeholder="Pranzo leggero" className="h-12 text-base" />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="meal_slot">Momento</Label>
-            <select
-              id="meal_slot"
-              name="meal_slot"
-              required
-              defaultValue="pranzo"
-              className="h-12 rounded-lg border border-input bg-white/70 px-3 text-base"
-            >
-              <option value="pranzo">Pranzo</option>
-              <option value="cena">Cena</option>
-            </select>
-          </div>
-        </ActionForm>
-      </section>
+          <section className="flex flex-col gap-4 rounded-[28px] border bg-card p-5">
+            <h2 className="section-title">Nuovo piatto</h2>
+            <ActionForm action={createDish} submitLabel="Crea piatto" resetOnSuccess>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="name">Nome</Label>
+                <Input id="name" name="name" required maxLength={60} placeholder="Pranzo leggero" className="h-12 text-base" />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="meal_slot">Momento</Label>
+                <select
+                  id="meal_slot"
+                  name="meal_slot"
+                  required
+                  defaultValue="pranzo"
+                  className="h-12 rounded-lg border border-input bg-white/70 px-3 text-base"
+                >
+                  <option value="pranzo">Pranzo</option>
+                  <option value="cena">Cena</option>
+                </select>
+              </div>
+            </ActionForm>
+          </section>
+        </Col>
+      </Columns>
     </RoleArea>
   );
 }
@@ -118,11 +133,28 @@ function DishCard({ dish: d, bases }: { dish: Dish; bases: { id: string; name: s
         )}
       </div>
 
+      <details className="text-sm">
+        <summary className="cursor-pointer text-muted-foreground">Cambia nome</summary>
+        <div className="mt-3">
+          <ActionForm action={renameDish} submitLabel="Salva nome">
+            <input type="hidden" name="template_id" value={d.id} />
+            <Input
+              name="name"
+              required
+              maxLength={60}
+              defaultValue={d.name}
+              aria-label={`Nuovo nome per ${d.name}`}
+              className="h-11 text-base"
+            />
+          </ActionForm>
+        </div>
+      </details>
+
       {items.length === 0 && <p className="text-sm text-muted-foreground">Nessuna base. Aggiungine una qui sotto.</p>}
       {d.checked_at && (
         <p className="text-xs text-muted-foreground">
           Se cambi basi, grammi, alternative o momento, il bollino si toglie finché il nutrizionista non lo verifica di
-          nuovo.
+          nuovo. Il nome puoi cambiarlo senza perderlo.
         </p>
       )}
 

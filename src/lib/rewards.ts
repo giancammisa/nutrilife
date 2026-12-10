@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { romeToday } from "@/lib/dates";
 
-// Premi stile Strava: si premia la COSTANZA, mai il peso (NutriLife non lo registra).
+// Premi stile Strava: si premia la COSTANZA, mai il peso (Nutridot non lo registra).
 // L'app non giudica cosa mangi: conta ogni pasto pesato RITIRATO.
 // Un pasto diviso tra più punti vendita conta una volta sola (stesso carrello).
 // Il giudizio vero è il Gold: lo assegna il nutrizionista dopo il controllo.

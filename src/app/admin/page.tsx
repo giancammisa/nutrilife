@@ -4,7 +4,7 @@ import { ComingSoon, RoleArea } from "@/components/role-area";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Pannello admin · NutriLife" };
+export const metadata = { title: "Pannello admin · Nutridot" };
 
 export default async function AdminPage() {
   const profile = await requireProfile(["admin"]);
@@ -25,7 +25,7 @@ export default async function AdminPage() {
 
   return (
     <RoleArea profile={profile} title="Pannello admin">
-      <nav className="flex flex-col gap-3">
+      <nav className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-4">
         {sections.map((s) => (
           <Link
             key={s.href}

@@ -6,7 +6,7 @@ import { requireProfile, ROLE_LABEL, type Role } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { updateUser } from "../actions";
 
-export const metadata = { title: "Utenti · NutriLife" };
+export const metadata = { title: "Utenti · Nutridot" };
 
 type UserRow = {
   id: string;
@@ -34,41 +34,43 @@ export default async function UtentiPage() {
         admin, e disattivarli.
       </p>
 
-      {users.map((u) => (
-        <section key={u.id} className="flex flex-col gap-3 rounded-lg border bg-card p-4">
-          <div className="flex flex-col">
-            <span className="font-medium">{u.full_name || "Nome non ancora inserito"}</span>
-            <span className="break-all text-sm text-muted-foreground">{u.email ?? "—"}</span>
-            {!u.privacy_consent_at && (
-              <span className="text-xs text-muted-foreground">Consenso privacy non ancora dato</span>
-            )}
-          </div>
-          <ActionForm action={updateUser} submitLabel="Salva">
-            <input type="hidden" name="id" value={u.id} />
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={`role-${u.id}`}>Ruolo</Label>
-              <select
-                id={`role-${u.id}`}
-                name="role"
-                defaultValue={u.role}
-                className="h-11 rounded-lg border border-input bg-background px-3 text-base"
-              >
-                {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
-                  <option key={r} value={r}>
-                    {ROLE_LABEL[r]}
-                  </option>
-                ))}
-              </select>
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-3 lg:items-start">
+        {users.map((u) => (
+          <section key={u.id} className="flex flex-col gap-3 rounded-lg border bg-card p-4">
+            <div className="flex flex-col">
+              <span className="font-medium">{u.full_name || "Nome non ancora inserito"}</span>
+              <span className="break-all text-sm text-muted-foreground">{u.email ?? "—"}</span>
+              {!u.privacy_consent_at && (
+                <span className="text-xs text-muted-foreground">Consenso privacy non ancora dato</span>
+              )}
             </div>
-            <CheckboxField
-              id={`active-${u.id}`}
-              name="active"
-              label="Account attivo"
-              defaultChecked={u.active}
-            />
-          </ActionForm>
-        </section>
-      ))}
+            <ActionForm action={updateUser} submitLabel="Salva">
+              <input type="hidden" name="id" value={u.id} />
+              <div className="flex flex-col gap-2">
+                <Label htmlFor={`role-${u.id}`}>Ruolo</Label>
+                <select
+                  id={`role-${u.id}`}
+                  name="role"
+                  defaultValue={u.role}
+                  className="h-11 rounded-lg border border-input bg-background px-3 text-base"
+                >
+                  {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
+                    <option key={r} value={r}>
+                      {ROLE_LABEL[r]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <CheckboxField
+                id={`active-${u.id}`}
+                name="active"
+                label="Account attivo"
+                defaultChecked={u.active}
+              />
+            </ActionForm>
+          </section>
+        ))}
+      </div>
     </RoleArea>
   );
 }

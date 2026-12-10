@@ -24,8 +24,8 @@ export async function RoleArea({
   return (
     <div className="flex flex-1 flex-col">
       <header className="sticky top-0 z-50 border-b border-ink/5 bg-white/45 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-md items-center justify-between gap-3 px-5 py-3">
-          <Link href="/home" aria-label="NutriLife, vai alla tua area" className="text-lg">
+        <div className="mx-auto flex w-full max-w-md items-center justify-between gap-3 px-5 py-3 lg:max-w-6xl lg:px-10">
+          <Link href="/home" aria-label="Nutridot, vai alla tua area" className="text-lg">
             <Wordmark />
           </Link>
           <div className="flex items-center gap-2">
@@ -75,7 +75,7 @@ export async function RoleArea({
           </div>
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-5 pt-7 pb-14">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-5 pt-7 pb-14 lg:max-w-6xl lg:gap-8 lg:px-10 lg:pt-10 lg:pb-20">
         <div className="flex flex-col gap-4">
           {back && (
             <Link
@@ -94,6 +94,25 @@ export async function RoleArea({
       </main>
     </div>
   );
+}
+
+// Desktop (da 1024px): due colonne affiancate, la prima più larga (contenuto), la seconda per moduli e azioni.
+// Telefono: una colonna sola, con gli stessi blocchi nello stesso ordine di sempre.
+export function Columns({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-10">
+      {children}
+    </div>
+  );
+}
+
+export function Col({ children }: { children: React.ReactNode }) {
+  return <div className="flex min-w-0 flex-col gap-5">{children}</div>;
+}
+
+// Pagine fatte di un solo modulo: su desktop restano strette (campi lunghi 1000px non si leggono).
+export function Narrow({ children }: { children: React.ReactNode }) {
+  return <div className="flex flex-col gap-5 lg:max-w-2xl">{children}</div>;
 }
 
 export function ComingSoon({ items }: { items: string[] }) {

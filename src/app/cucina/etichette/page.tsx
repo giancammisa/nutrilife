@@ -7,7 +7,7 @@ import { formatDay } from "@/lib/dates";
 import { getKitchenContext, getKitchenOrders } from "@/lib/kitchen";
 import { PrintButton } from "./print-button";
 
-export const metadata = { title: "Etichette · NutriLife" };
+export const metadata = { title: "Etichette · Nutridot" };
 
 const SLOT_LABEL = { pranzo: "Pranzo", cena: "Cena" } as const;
 
@@ -80,7 +80,7 @@ export default async function EtichettePage({ searchParams }: PageProps<"/cucina
               <MealBlob items={o.order_items.map((i) => ({ category: i.category, grams: i.grams }))} size={22} />
               <span className="inline-flex items-center gap-1 text-[10px] text-black/60">
                 <LogoMark className="size-3" title="" />
-                {kitchen.name} · NutriLife
+                {kitchen.name} · Nutridot
               </span>
             </div>
           </article>

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-11-23T21:16:33.607Z",
-  "title": "Design System: NutriLife",
+  "title": "Design System: Nutridot",
   "extensions": {
     "colorMeta": {
       "ink": {
@@ -92,7 +92,7 @@
       "kind": "nav",
       "refersTo": "card",
       "description": "Intestazione di vetro fissa in alto.",
-      "html": "<header class=\"ds-head\"><b>NutriLife</b><span class=\"ds-glass\">Cliente</span></header>",
+      "html": "<header class=\"ds-head\"><b>Nutridot</b><span class=\"ds-glass\">Cliente</span></header>",
       "css": ".ds-head{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:rgba(255,255,255,.45);backdrop-filter:blur(24px);color:#0B0B0B;font:600 1.1rem Urbanist,sans-serif}.ds-glass{background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.8);backdrop-filter:blur(18px);border-radius:9999px;padding:4px 12px;font:500 .75rem Urbanist,sans-serif}"
     },
     {
