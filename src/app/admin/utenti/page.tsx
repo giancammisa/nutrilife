@@ -6,7 +6,7 @@ import { requireProfile, ROLE_LABEL, type Role } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { updateUser } from "../actions";
 
-export const metadata = { title: "Utenti · NutriLife" };
+export const metadata = { title: "Utenti · Nutridot" };
 
 type UserRow = {
   id: string;

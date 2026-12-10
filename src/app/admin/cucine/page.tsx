@@ -7,7 +7,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createKitchen } from "../actions";
 
-export const metadata = { title: "Gastronomie · NutriLife" };
+export const metadata = { title: "Gastronomie · Nutridot" };
 
 export default async function CucinePage() {
   const profile = await requireProfile(["admin"]);

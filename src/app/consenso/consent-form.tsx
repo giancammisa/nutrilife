@@ -36,7 +36,7 @@ export function ConsentForm({ defaultName }: { defaultName: string }) {
           <Link href="/privacy" target="_blank" className="font-medium text-primary underline">
             informativa privacy
           </Link>{" "}
-          e acconsento al trattamento dei miei dati per usare NutriLife.
+          e acconsento al trattamento dei miei dati per usare Nutridot.
         </Label>
       </div>
 

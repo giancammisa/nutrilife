@@ -4,8 +4,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "NutriLife",
-    short_name: "NutriLife",
+    name: "Nutridot",
+    short_name: "Nutridot",
     description: "Cucina 3.0: il piano del tuo nutrizionista, cucinato e pesato al grammo da laboratori artigiani vicino a te.",
     lang: "it",
     start_url: "/home",

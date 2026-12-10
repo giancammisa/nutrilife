@@ -6,7 +6,7 @@ import { addDays, DATE_RE, formatCutoff, formatDay, isOrderOpen, romeToday } fro
 import { createClient } from "@/lib/supabase/server";
 import { OrderForm } from "./order-form";
 
-export const metadata = { title: "Ordina · NutriLife" };
+export const metadata = { title: "Ordina · Nutridot" };
 
 type Template = {
   id: string;

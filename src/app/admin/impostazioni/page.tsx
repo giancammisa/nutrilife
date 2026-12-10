@@ -6,7 +6,7 @@ import { requireProfile } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { updateSettings } from "../actions";
 
-export const metadata = { title: "Impostazioni · NutriLife" };
+export const metadata = { title: "Impostazioni · Nutridot" };
 
 const HOURS = Array.from({ length: 18 }, (_, i) => i + 6); // dalle 6 alle 23
 
@@ -41,7 +41,7 @@ export default async function ImpostazioniPage() {
           id="beta_mode"
           name="beta_mode"
           label="Modalità prova (BETA)"
-          hint="Mostra a tutti la fascia “Versione di prova”. Toglila quando NutriLife è pronta per il pubblico."
+          hint="Mostra a tutti la fascia “Versione di prova”. Toglila quando Nutridot è pronta per il pubblico."
           defaultChecked={settings.betaMode}
         />
       </ActionForm>

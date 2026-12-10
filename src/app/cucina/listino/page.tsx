@@ -13,7 +13,7 @@ import { formatEuro } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
 import { addBase, setFee } from "./actions";
 
-export const metadata = { title: "Listino · NutriLife" };
+export const metadata = { title: "Listino · Nutridot" };
 
 type Row = {
   id: string;

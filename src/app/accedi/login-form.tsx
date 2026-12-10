@@ -17,7 +17,7 @@ function sendErrorMessage(code: string | undefined, message: string): string {
     case "over_request_rate_limit":
       return "Troppe richieste in poco tempo. Aspetta qualche minuto e riprova.";
     case "email_address_not_authorized":
-      return "Per ora le email possono arrivare solo agli indirizzi del team NutriLife.";
+      return "Per ora le email possono arrivare solo agli indirizzi del team Nutridot.";
     case "email_address_invalid":
       return "Questo indirizzo email non è valido.";
     case "otp_disabled":

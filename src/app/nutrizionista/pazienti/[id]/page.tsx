@@ -9,7 +9,7 @@ import { WEEK_TARGET, weekStart } from "@/lib/rewards";
 import { createClient } from "@/lib/supabase/server";
 import { awardGold, removeGold } from "../../actions";
 
-export const metadata = { title: "Paziente · NutriLife" };
+export const metadata = { title: "Paziente · Nutridot" };
 
 // Il nutrizionista non prepara più i pasti: al controllo guarda come ha ordinato il paziente
 // (solo se lui ha acconsentito) e assegna il Gold. I pasti tipo sono messi da parte (codice conservato).

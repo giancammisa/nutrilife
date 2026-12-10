@@ -111,9 +111,9 @@ export function StoryMaker() {
             return r.blob();
           });
       const ext = photo ? "jpg" : "png";
-      const file = new File([blob], `nutrilife-progressi.${ext}`, { type: blob.type });
+      const file = new File([blob], `nutridot-progressi.${ext}`, { type: blob.type });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: "I miei progressi con NutriLife" });
+        await navigator.share({ files: [file], title: "I miei progressi con Nutridot" });
       } else {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -189,7 +189,7 @@ export function StoryMaker() {
                 if (input.current) input.current.value = "";
               }}
             >
-              <ImageOff aria-hidden /> Sfondo NutriLife
+              <ImageOff aria-hidden /> Sfondo Nutridot
             </Button>
           )}
           <Button type="button" onClick={share} disabled={busy || Boolean(photo && !preview)} className="h-12 rounded-full text-base">

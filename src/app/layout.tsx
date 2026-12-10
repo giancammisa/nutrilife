@@ -10,12 +10,12 @@ const urbanist = Urbanist({
 });
 
 export const metadata: Metadata = {
-  title: "NutriLife",
+  title: "Nutridot",
   description:
     "Cucina 3.0: il piano del tuo nutrizionista, cucinato e pesato al grammo da laboratori artigiani vicino a te.",
-  applicationName: "NutriLife",
+  applicationName: "Nutridot",
   // iPhone: apertura a schermo intero quando è aggiunta alla schermata Home
-  appleWebApp: { capable: true, title: "NutriLife", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Nutridot", statusBarStyle: "default" },
   formatDetection: { telephone: false },
   // Fase di prova: il sito non va nei motori di ricerca. Da togliere alla pubblicazione vera.
   robots: { index: false, follow: false },

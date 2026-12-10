@@ -39,7 +39,7 @@ export function InviteForm() {
 
 function LinkBox({ link, label }: { link: string; label: string | null }) {
   const [copied, setCopied] = useState(false);
-  const message = `Ciao! Ti invito su NutriLife per farti preparare i pasti del tuo piano. Apri questo link: ${link}`;
+  const message = `Ciao! Ti invito su Nutridot per farti preparare i pasti del tuo piano. Apri questo link: ${link}`;
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-primary bg-primary/5 p-4">

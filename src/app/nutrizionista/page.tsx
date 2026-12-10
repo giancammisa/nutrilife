@@ -5,7 +5,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { InviteForm } from "./invite-form";
 
-export const metadata = { title: "I tuoi pazienti · NutriLife" };
+export const metadata = { title: "I tuoi pazienti · Nutridot" };
 
 type PatientRow = {
   patient_id: string;

@@ -9,7 +9,7 @@ import { CategorySelect } from "@/components/category-select";
 import { createClient } from "@/lib/supabase/server";
 import { createBase } from "../actions";
 
-export const metadata = { title: "Catalogo basi · NutriLife" };
+export const metadata = { title: "Catalogo basi · Nutridot" };
 
 export default async function BasiPage() {
   const profile = await requireProfile(["admin"]);

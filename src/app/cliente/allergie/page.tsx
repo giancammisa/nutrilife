@@ -6,7 +6,7 @@ import { ALLERGENS } from "@/lib/allergens";
 import { createClient } from "@/lib/supabase/server";
 import { saveAllergies } from "../actions";
 
-export const metadata = { title: "Le mie allergie · NutriLife" };
+export const metadata = { title: "Le mie allergie · Nutridot" };
 
 export default async function AllergiePage() {
   const profile = await requireProfile(["cliente"]);

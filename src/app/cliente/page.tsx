@@ -22,7 +22,7 @@ const weekdayShort = (d: string) => weekdayShortFmt.format(new Date(`${d}T12:00:
 import { formatEuro } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "La mia settimana · NutriLife" };
+export const metadata = { title: "La mia settimana · Nutridot" };
 
 type Template = {
   id: string;

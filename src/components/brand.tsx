@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-// Segno NutriLife: tre cerchi che si fondono in uno solo — le tre famiglie di basi del menu
+// Segno Nutridot: tre cerchi che si fondono in uno solo — le tre famiglie di basi del menu
 // componibile (proteina, carboidrato, verdura) che diventano un pasto. Disegno originale.
 // La fusione è un filtro "goo": sfocatura + soglia dell'alfa sulla silhouette.
 
@@ -13,7 +13,7 @@ function GooFilter({ id, blur }: { id: string; blur: number }) {
   );
 }
 
-export function LogoMark({ className, title = "NutriLife" }: { className?: string; title?: string }) {
+export function LogoMark({ className, title = "Nutridot" }: { className?: string; title?: string }) {
   return (
     <svg viewBox="0 0 100 100" className={cn("shrink-0", className)} role="img" aria-label={title}>
       <defs>
@@ -59,7 +59,7 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2 font-semibold leading-none tracking-[-0.02em]", className)}>
       <LogoMark className="size-[1.4em]" title="" />
-      <span>NutriLife</span>
+      <span>Nutridot</span>
     </span>
   );
 }

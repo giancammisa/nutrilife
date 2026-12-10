@@ -11,7 +11,7 @@ import { formatEuro } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 import { setOrderStatus } from "./actions";
 
-export const metadata = { title: "Cucina · NutriLife" };
+export const metadata = { title: "Cucina · Nutridot" };
 
 const SLOT_LABEL = { pranzo: "Pranzo", cena: "Cena" } as const;
 const STATUS = {
@@ -47,7 +47,7 @@ export default async function CucinaPage({ searchParams }: PageProps<"/cucina">)
     return (
       <RoleArea profile={ctx.profile} title="Cucina">
         <p className="rounded-lg bg-muted p-4 text-sm">
-          Non sei ancora collegato a una gastronomia. Chiedi all&apos;admin di NutriLife di collegarti.
+          Non sei ancora collegato a una gastronomia. Chiedi all&apos;admin di Nutridot di collegarti.
         </p>
       </RoleArea>
     );

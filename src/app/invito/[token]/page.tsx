@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { rememberInviteAndLogin } from "../actions";
 import { AcceptForm } from "./accept-form";
 
-export const metadata = { title: "Invito · NutriLife" };
+export const metadata = { title: "Invito · Nutridot" };
 
 export default async function InvitoPage({ params }: PageProps<"/invito/[token]">) {
   const { token } = await params;
@@ -16,7 +16,7 @@ export default async function InvitoPage({ params }: PageProps<"/invito/[token]"
       <div className="flex flex-col gap-3">
         <h1 className="text-[2.4rem]">Sei stato invitato</h1>
         <p className="text-lg text-muted-foreground">
-          Il tuo nutrizionista ti invita su NutriLife: preparerà i tuoi pasti tipo, tu sceglierai i
+          Il tuo nutrizionista ti invita su Nutridot: preparerà i tuoi pasti tipo, tu sceglierai i
           giorni e la gastronomia ti preparerà il pasto già pesato.
         </p>
       </div>

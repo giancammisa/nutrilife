@@ -3,7 +3,7 @@ import { PlainShell } from "@/components/plain-shell";
 import { notFound } from "next/navigation";
 import { TestLoginForm } from "./test-login-form";
 
-export const metadata = { title: "Accesso di prova · NutriLife" };
+export const metadata = { title: "Accesso di prova · Nutridot" };
 
 // SOLO SVILUPPO: nel sito online questa pagina non esiste.
 export default function AccessoProvaPage() {

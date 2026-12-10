@@ -4,7 +4,7 @@ import { AnimatedMark, Wordmark } from "@/components/brand";
 import { FoodPhoto, type FotoName } from "@/components/food-art";
 import { Button } from "@/components/ui/button";
 
-// Pasto d'esempio per mostrare come NutriLife legge un piatto: non sono dati di un cliente.
+// Pasto d'esempio per mostrare come Nutridot legge un piatto: non sono dati di un cliente.
 const ESEMPIO = [
   { name: "Petto di pollo", grams: 150, color: "var(--rose)" },
   { name: "Riso basmati", grams: 80, color: "var(--lemon)" },
@@ -33,7 +33,7 @@ export default function Home() {
         <section className="flex flex-col gap-4">
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 flex-col gap-3">
-              <h1 className="text-[min(18vw,4.2rem)] leading-[0.9] font-semibold tracking-[-0.04em] sm:text-7xl">NutriLife</h1>
+              <h1 className="text-[min(18vw,4.2rem)] leading-[0.9] font-semibold tracking-[-0.04em] sm:text-7xl">Nutridot</h1>
               <p className="text-[2rem] leading-none tracking-[-0.02em]">
                 <span className="font-semibold">Cucina</span> 3.0
               </p>

@@ -116,7 +116,7 @@ export async function GET(request: NextRequest) {
         {/* intestazione */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", padding: "100px 90px 0" }}>
           <div style={{ display: "flex", flexDirection: "column", color: photo ? paper : INK }}>
-            <span style={{ fontSize: 80, fontWeight: 700, letterSpacing: -3 }}>NutriLife</span>
+            <span style={{ fontSize: 80, fontWeight: 700, letterSpacing: -3 }}>Nutridot</span>
             <span style={{ fontSize: 42, fontWeight: 300 }}>
               <b style={{ fontWeight: 600 }}>Cucina</b>&nbsp;3.0
             </span>

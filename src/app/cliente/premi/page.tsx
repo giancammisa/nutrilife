@@ -8,7 +8,7 @@ import { CountUp } from "./count-up";
 import { ShareCard } from "./share-button";
 import { StoryMaker } from "./story-maker";
 
-export const metadata = { title: "I miei progressi · NutriLife" };
+export const metadata = { title: "I miei progressi · Nutridot" };
 
 const kg = (n: number) => n.toFixed(1).replace(".", ",");
 

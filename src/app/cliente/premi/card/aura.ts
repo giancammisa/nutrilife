@@ -1,4 +1,4 @@
-// Grafiche della card "I miei progressi" (disegni originali NutriLife, SVG).
+// Grafiche della card "I miei progressi" (disegni originali Nutridot, SVG).
 
 export const INK = "#0B0B0B";
 export const CREAM = "#F3EEE6";

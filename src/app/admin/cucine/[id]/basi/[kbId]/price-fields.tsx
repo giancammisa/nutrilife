@@ -148,7 +148,7 @@ export function PriceFields({
               </dl>
             ) : (
               <p className="text-muted-foreground">
-                Scrivi costo e ricarico: qui vedrai il prezzo calcolato da NutriLife.
+                Scrivi costo e ricarico: qui vedrai il prezzo calcolato da Nutridot.
               </p>
             )}
           </div>

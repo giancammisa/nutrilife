@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { PRIVACY_VERSION } from "@/lib/auth";
 
-export const metadata = { title: "Informativa privacy · NutriLife" };
+export const metadata = { title: "Informativa privacy · Nutridot" };
 
 // BOZZA: testo scritto in base a cosa fa davvero l'app (v1), da far rivedere a un consulente
-// privacy prima di aprire NutriLife ai pazienti. Le parti [tra parentesi quadre] vanno completate.
+// privacy prima di aprire Nutridot ai pazienti. Le parti [tra parentesi quadre] vanno completate.
 // Se il testo cambia, aumentare PRIVACY_VERSION in src/lib/auth.ts: tutti ridaranno il consenso.
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -24,13 +24,13 @@ export default function PrivacyPage() {
       </p>
       <h1 className="text-[2.4rem]">Informativa privacy</h1>
       <p className="text-muted-foreground">
-        NutriLife fa preparare da gastronomie partner i pasti indicati dal tuo nutrizionista.
+        Nutridot fa preparare da gastronomie partner i pasti indicati dal tuo nutrizionista.
         Qui spieghiamo quali dati usiamo, perché e chi li vede.
       </p>
 
       <Section title="Chi è il titolare">
         <p>
-          [Ragione sociale di NutriLife], [indirizzo], Altamura (BA). Contatto per la privacy:{" "}
+          [Ragione sociale di Nutridot], [indirizzo], Altamura (BA). Contatto per la privacy:{" "}
           [email dedicata].
         </p>
       </Section>
@@ -90,7 +90,7 @@ export default function PrivacyPage() {
             le tue allergie personali.
           </li>
           <li>
-            <strong>NutriLife (amministrazione):</strong> per gestire il servizio e l&apos;assistenza.
+            <strong>Nutridot (amministrazione):</strong> per gestire il servizio e l&apos;assistenza.
           </li>
         </ul>
       </Section>
@@ -106,7 +106,7 @@ export default function PrivacyPage() {
 
       <Section title="Per quanto tempo">
         <p>
-          Finché usi NutriLife. Se chiedi di chiudere l&apos;account cancelliamo i tuoi dati, salvo
+          Finché usi Nutridot. Se chiedi di chiudere l&apos;account cancelliamo i tuoi dati, salvo
           quelli che la legge ci obbliga a tenere più a lungo. [Periodi precisi da definire.]
         </p>
       </Section>
@@ -120,7 +120,7 @@ export default function PrivacyPage() {
       </Section>
 
       <Link href="/" className="text-primary underline">
-        Torna a NutriLife
+        Torna a Nutridot
       </Link>
     </main>
   );

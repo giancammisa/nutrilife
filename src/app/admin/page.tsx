@@ -4,7 +4,7 @@ import { ComingSoon, RoleArea } from "@/components/role-area";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Pannello admin · NutriLife" };
+export const metadata = { title: "Pannello admin · Nutridot" };
 
 export default async function AdminPage() {
   const profile = await requireProfile(["admin"]);

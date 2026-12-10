@@ -10,7 +10,7 @@ import { BASE_CATEGORIES, categoryLabel } from "@/lib/allergens";
 import { createClient } from "@/lib/supabase/server";
 import { addDishItem, archiveDish, createDish, removeDishItem, updateDishGrams } from "../actions";
 
-export const metadata = { title: "I miei piatti · NutriLife" };
+export const metadata = { title: "I miei piatti · Nutridot" };
 
 type Dish = {
   id: string;

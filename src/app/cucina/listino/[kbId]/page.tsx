@@ -11,7 +11,7 @@ import { formatEuro } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
 import { setPrice, updateBase } from "../actions";
 
-export const metadata = { title: "Base del listino · NutriLife" };
+export const metadata = { title: "Base del listino · Nutridot" };
 
 type Row = {
   id: string;
