@@ -2,11 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FileUp, Plus, Trash2, X } from "lucide-react";
+import { FileUp, Pencil, Plus, Trash2, X } from "lucide-react";
+import { MealBlob } from "@/components/brand";
 import type { PlanResult, ReviewedMeal } from "@/lib/diet-plan";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BASE_CATEGORIES, categoryLabel } from "@/lib/allergens";
 
@@ -56,6 +56,7 @@ export function DietPlanImport({
   const [meals, setMeals] = useState<DraftMeal[] | null>(null);
 
   const categoryOf = (id: string) => bases.find((b) => b.id === id)?.category ?? "";
+  const nameOf = (id: string) => bases.find((b) => b.id === id)?.name ?? "";
   const byCategory = BASE_CATEGORIES.map((c) => ({ ...c, bases: bases.filter((b) => b.category === c.value) })).filter(
     (c) => c.bases.length > 0,
   );
@@ -171,16 +172,27 @@ export function DietPlanImport({
 
       {meals && (
         <div className="flex flex-col gap-5">
-          <p className="rounded-[20px] bg-lemon p-3 text-sm text-ink">
-            <strong>Controlla prima di confermare:</strong> l&apos;AI può sbagliare a leggere. Togli con ✕ quello che
-            non vuoi. Niente è salvato finché non premi &quot;Crea&quot;.
-          </p>
+          <div className="flex flex-col gap-1">
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Controlla i piatti</span>
+            <h3 className="text-2xl font-semibold leading-tight">
+              {meals.length === 1 ? "Ho trovato 1 piatto" : `Ho trovato ${meals.length} piatti`}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              Controlla grammi e alternative. Togli quello che non ti serve. Nulla è salvato finché non premi Crea.
+            </p>
+          </div>
+
           {warnings.length > 0 && (
-            <ul className="flex list-disc flex-col gap-1 rounded-[20px] bg-warning/10 p-3 pl-7 text-sm">
-              {warnings.map((w) => (
-                <li key={w}>{w}</li>
-              ))}
-            </ul>
+            <details className="rounded-[20px] bg-peach/40 px-4 py-3 text-sm">
+              <summary className="cursor-pointer font-semibold">
+                {warnings.length === 1 ? "1 nota dalla lettura" : `${warnings.length} note dalla lettura`}
+              </summary>
+              <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
+                {warnings.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            </details>
           )}
 
           {meals.map((m) => (
@@ -189,6 +201,7 @@ export function DietPlanImport({
               meal={m}
               byCategory={byCategory}
               categoryOf={categoryOf}
+              nameOf={nameOf}
               onMeal={(patch) => patchMeal(m.key, patch)}
               onItem={(ik, patch) => patchItem(m.key, ik, patch)}
               onRemoveItem={(ik) => patchMeal(m.key, { items: m.items.filter((x) => x.key !== ik) })}
@@ -197,11 +210,11 @@ export function DietPlanImport({
             />
           ))}
 
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={save} disabled={pending || meals.length === 0} className="h-12 rounded-full text-base">
+          <div className="sticky bottom-3 z-10 flex items-center gap-3 rounded-full bg-white/90 p-2 shadow-lg backdrop-blur">
+            <Button type="button" onClick={save} disabled={pending || meals.length === 0} className="h-12 flex-1 rounded-full text-base">
               {pending ? "Creazione…" : `Crea ${meals.length} ${meals.length === 1 ? "piatto" : "piatti"}`}
             </Button>
-            <Button type="button" variant="outline" onClick={() => setMeals(null)} disabled={pending} className="h-12 rounded-full">
+            <Button type="button" variant="ghost" onClick={() => setMeals(null)} disabled={pending} className="h-12 rounded-full">
               Annulla
             </Button>
           </div>
@@ -222,12 +235,22 @@ export function DietPlanImport({
   );
 }
 
-// Un piatto proposto, compatto: una riga per ogni parte del pasto.
-// Le alternative ("riso basmati / integrale / venere…") stanno insieme in una sola parte, come etichette.
+const TINT: Record<string, { dot: string; bg: string }> = {
+  proteina: { dot: "bg-rose", bg: "bg-rose/20" },
+  carboidrato: { dot: "bg-lemon", bg: "bg-lemon/30" },
+  verdura: { dot: "bg-sage", bg: "bg-sage/25" },
+  frutta: { dot: "bg-peach", bg: "bg-peach/30" },
+  altro: { dot: "bg-sky", bg: "bg-sky/40" },
+};
+
+// Un piatto proposto: nome grande, momento, poi una sezione colorata per ogni parte del pasto.
+// Le alternative di una parte stanno nella stessa sezione: "ne scegli una quando ordini".
+// Gli alimenti senza base del catalogo vanno in fondo, in "Da abbinare", e non bloccano nulla.
 function MealReview({
   meal: m,
   byCategory,
   categoryOf,
+  nameOf,
   onMeal,
   onItem,
   onRemoveItem,
@@ -237,140 +260,166 @@ function MealReview({
   meal: DraftMeal;
   byCategory: { value: string; label: string; bases: Base[] }[];
   categoryOf: (id: string) => string;
+  nameOf: (id: string) => string;
   onMeal: (patch: Partial<DraftMeal>) => void;
   onItem: (ik: string, patch: Partial<DraftItem>) => void;
   onRemoveItem: (ik: string) => void;
   onRemoveMeal: () => void;
   onAdd: () => void;
 }) {
+  const matched = m.items.filter((i) => i.base_id);
+  const pending = m.items.filter((i) => !i.base_id);
   // Parti: ogni gruppo di alternative è una parte; ogni base fissa è una parte da sola.
   const parts: { key: string; items: DraftItem[] }[] = [];
-  for (const i of m.items) {
+  for (const i of matched) {
     const found = i.choice_group != null ? parts.find((p) => p.items[0].choice_group === i.choice_group) : undefined;
     if (found) found.items.push(i);
     else parts.push({ key: i.key, items: [i] });
   }
-  const skipped = m.items.filter((i) => !i.base_id && i.food).length;
+  const order = (c: string) => BASE_CATEGORIES.findIndex((x) => x.value === c);
+  parts.sort((a, b) => order(categoryOf(a.items[0].base_id)) - order(categoryOf(b.items[0].base_id)));
+  const blob = parts.map((p) => ({ category: categoryOf(p.items[0].base_id) || "altro", grams: p.items[0].grams }));
 
   return (
-    <div className="flex flex-col gap-3 rounded-[24px] border bg-white/60 p-4">
-      <div className="flex items-center gap-2">
-        <Input
-          aria-label="Nome del piatto"
-          value={m.name}
-          maxLength={60}
-          onChange={(e) => onMeal({ name: e.target.value })}
-          className="h-11 min-w-0 flex-1 text-base font-semibold"
-        />
-        <select
-          aria-label="Momento"
-          value={m.slot}
-          onChange={(e) => onMeal({ slot: e.target.value as "pranzo" | "cena" })}
-          className="h-11 rounded-lg border border-input bg-white/70 px-2 text-base"
-        >
-          <option value="pranzo">Pranzo</option>
-          <option value="cena">Cena</option>
-        </select>
-        <Button type="button" variant="ghost" size="icon" aria-label={`Togli ${m.name}`} onClick={onRemoveMeal}>
-          <Trash2 aria-hidden />
-        </Button>
-      </div>
+    <article className="flex min-w-0 flex-col gap-4 rounded-[28px] border bg-white p-4 shadow-sm sm:p-5">
+      <header className="flex flex-col gap-3">
+        <div className="flex items-center gap-1">
+          <label className="flex min-w-0 flex-1 items-center gap-2">
+            <input
+              aria-label="Nome del piatto"
+              value={m.name}
+              maxLength={60}
+              onChange={(e) => onMeal({ name: e.target.value })}
+              className="w-0 min-w-0 flex-1 truncate rounded-lg bg-transparent py-1 text-xl font-semibold outline-none focus:bg-muted/60 focus:px-2"
+            />
+            <Pencil className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          </label>
+          <Button type="button" variant="ghost" size="icon" className="shrink-0 rounded-full" aria-label={`Togli il piatto ${m.name}`} onClick={onRemoveMeal}>
+            <Trash2 aria-hidden />
+          </Button>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex w-fit rounded-full bg-muted p-1 text-sm" role="radiogroup" aria-label="Momento">
+            {(["pranzo", "cena"] as const).map((slot) => (
+              <button
+                key={slot}
+                type="button"
+                role="radio"
+                aria-checked={m.slot === slot}
+                onClick={() => onMeal({ slot })}
+                className={`rounded-full px-4 py-1.5 font-semibold transition-colors ${m.slot === slot ? "bg-ink text-paper" : "text-muted-foreground"}`}
+              >
+                {slot === "pranzo" ? "Pranzo" : "Cena"}
+              </button>
+            ))}
+          </div>
+          {blob.length > 0 && <MealBlob items={blob} size={40} className="shrink-0" />}
+        </div>
+      </header>
 
       {parts.map((p) => {
-        const matched = p.items.find((i) => i.base_id);
-        const label = matched ? categoryLabel(categoryOf(matched.base_id)) : "Da scegliere";
-        const choice = p.items.filter((i) => i.base_id).length > 1;
+        const cat = categoryOf(p.items[0].base_id) || "altro";
+        const tint = TINT[cat] ?? TINT.altro;
+        const choice = p.items.length > 1;
         return (
-          <div key={p.key} className="flex flex-col gap-2 border-t pt-3">
-            <span className="text-xs font-semibold uppercase text-muted-foreground">
-              {label}
-              {choice && " · a scelta, ne ordini una"}
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {p.items.map((i) => (
-                <Chip
-                  key={i.key}
-                  item={i}
-                  name={i.base_id ? (byCategory.flatMap((c) => c.bases).find((b) => b.id === i.base_id)?.name ?? i.food) : null}
-                  byCategory={byCategory}
-                  onChange={(patch) => onItem(i.key, patch)}
-                  onRemove={() => onRemoveItem(i.key)}
-                />
-              ))}
+          <section key={p.key} className={`flex flex-col rounded-[20px] ${tint.bg} px-3 pt-2.5 pb-1`}>
+            <div className="flex items-baseline justify-between gap-2 px-1 pb-1">
+              <span className="flex items-center gap-2 text-sm font-semibold">
+                <span className={`size-2.5 rounded-full ${tint.dot} ring-1 ring-ink/20`} aria-hidden />
+                {categoryLabel(cat)}
+              </span>
+              {choice && <span className="text-right text-xs text-muted-foreground">{p.items.length} alternative, ne scegli una</span>}
             </div>
-          </div>
+            <ul className="flex flex-col divide-y divide-ink/10">
+              {p.items.map((i) => (
+                <li key={i.key} className="flex items-center gap-2 py-1.5">
+                  <span className="min-w-0 flex-1 px-1 text-base leading-tight break-words">{nameOf(i.base_id) || i.food}</span>
+                  <Grams item={i} label={nameOf(i.base_id) || i.food} onChange={(g) => onItem(i.key, { grams: g })} />
+                  <RemoveButton label={nameOf(i.base_id) || i.food} onClick={() => onRemoveItem(i.key)} />
+                </li>
+              ))}
+            </ul>
+          </section>
         );
       })}
 
-      {skipped > 0 && (
-        <p className="text-xs text-muted-foreground">
-          Gli alimenti tratteggiati non sono nel catalogo: scegli una base oppure lasciali, verranno saltati.
-        </p>
+      {pending.length > 0 && (
+        <section className="flex flex-col gap-2 rounded-[20px] border border-dashed border-warning/50 px-3 py-2.5">
+          <div className="px-1">
+            <span className="text-sm font-semibold text-warning">Da abbinare</span>
+            <p className="text-xs text-muted-foreground">
+              Non sono nel catalogo. Scegli una base simile, oppure lasciali: verranno saltati.
+            </p>
+          </div>
+          <ul className="flex flex-col gap-2">
+            {pending.map((i) => (
+              <li key={i.key} className="flex flex-col gap-1">
+                {i.food && <span className="px-1 text-sm">{i.food}</span>}
+                <div className="flex items-center gap-2">
+                  <select
+                    aria-label={`Base per ${i.food || "nuovo alimento"}`}
+                    value=""
+                    onChange={(e) => onItem(i.key, { base_id: e.target.value })}
+                    className="h-10 w-0 min-w-0 flex-1 rounded-full border border-input bg-white px-3 text-sm"
+                  >
+                    <option value="">Abbina…</option>
+                    {byCategory.map((c) => (
+                      <optgroup key={c.value} label={c.label}>
+                        {c.bases.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <Grams item={i} label={i.food || "nuovo alimento"} onChange={(g) => onItem(i.key, { grams: g })} />
+                  <RemoveButton label={i.food || "nuovo alimento"} onClick={() => onRemoveItem(i.key)} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
-      <Button type="button" variant="outline" size="sm" className="self-start rounded-full" onClick={onAdd}>
-        <Plus aria-hidden /> Aggiungi una base
-      </Button>
-    </div>
+
+      <button
+        type="button"
+        onClick={onAdd}
+        className="inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
+      >
+        <Plus className="size-4" aria-hidden /> Aggiungi una base
+      </button>
+    </article>
   );
 }
 
-function Chip({
-  item: i,
-  name,
-  byCategory,
-  onChange,
-  onRemove,
-}: {
-  item: DraftItem;
-  name: string | null;
-  byCategory: { value: string; label: string; bases: Base[] }[];
-  onChange: (patch: Partial<DraftItem>) => void;
-  onRemove: () => void;
-}) {
+function Grams({ item, label, onChange }: { item: DraftItem; label: string; onChange: (g: number) => void }) {
   return (
-    <span
-      className={`inline-flex max-w-full items-center gap-1 rounded-full border py-1 pr-1 pl-3 text-sm ${name ? "bg-white" : "border-dashed bg-muted/60"}`}
-    >
-      {name ? (
-        <span className="truncate font-medium">{name}</span>
-      ) : (
-        <select
-          aria-label={`Base per ${i.food || "nuovo alimento"}`}
-          value=""
-          onChange={(e) => onChange({ base_id: e.target.value })}
-          className="h-8 max-w-40 truncate rounded-full bg-transparent text-sm text-muted-foreground"
-        >
-          <option value="">{i.food ? `${i.food}: scegli…` : "Scegli la base…"}</option>
-          {byCategory.map((c) => (
-            <optgroup key={c.value} label={c.label}>
-              {c.bases.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      )}
+    <span className="inline-flex h-9 shrink-0 items-center rounded-full border border-input bg-white pr-2.5 focus-within:ring-2 focus-within:ring-ink/30">
       <input
         type="number"
         inputMode="numeric"
         min={1}
         max={1000}
-        aria-label={`Grammi di ${name ?? i.food}`}
-        value={i.grams}
-        onChange={(e) => onChange({ grams: Math.max(1, Math.min(1000, Number(e.target.value) || 0)) })}
-        className="h-8 w-14 rounded-full border bg-white/80 px-2 text-right text-sm"
+        aria-label={`Grammi di ${label}`}
+        value={item.grams}
+        onChange={(e) => onChange(Math.max(1, Math.min(1000, Number(e.target.value) || 0)))}
+        className="num h-full w-12 rounded-full bg-transparent pl-3 text-right text-base outline-none"
       />
-      <span className="text-muted-foreground">g</span>
-      <button
-        type="button"
-        aria-label={`Togli ${name ?? i.food}`}
-        onClick={onRemove}
-        className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
-      >
-        <X className="size-4" aria-hidden />
-      </button>
+      <span className="pl-0.5 text-sm text-muted-foreground">g</span>
     </span>
+  );
+}
+
+function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Togli ${label}`}
+      onClick={onClick}
+      className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-ink/5 hover:text-foreground"
+    >
+      <X className="size-4" aria-hidden />
+    </button>
   );
 }
