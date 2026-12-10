@@ -15,11 +15,11 @@ import {
   createMyDishesFromPlan,
   readMyDietPlan,
   removeDishItem,
-  renameDish,
   updateDishGrams,
 } from "../actions";
 import { CheckedBadge } from "@/components/checked-badge";
 import { DietPlanImport } from "@/components/diet-plan-import";
+import { DishName } from "./dish-name";
 
 export const metadata = { title: "I miei piatti · Nutridot" };
 
@@ -122,7 +122,7 @@ function DishCard({ dish: d, bases }: { dish: Dish; bases: { id: string; name: s
     <section className="flex flex-col gap-4 rounded-[28px] border bg-card p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="section-title">{d.name}</h2>
+          <DishName id={d.id} name={d.name} />
           <span className="text-sm text-muted-foreground">
             {SLOT_LABEL[d.meal_slot]} · <span className="num text-foreground">{total} g</span> in tutto
           </span>
@@ -132,23 +132,6 @@ function DishCard({ dish: d, bases }: { dish: Dish; bases: { id: string; name: s
           <MealBlob items={shown.map((i) => ({ category: i.bases?.category ?? "altro", grams: i.grams }))} size={48} />
         )}
       </div>
-
-      <details className="text-sm">
-        <summary className="cursor-pointer text-muted-foreground">Cambia nome</summary>
-        <div className="mt-3">
-          <ActionForm action={renameDish} submitLabel="Salva nome">
-            <input type="hidden" name="template_id" value={d.id} />
-            <Input
-              name="name"
-              required
-              maxLength={60}
-              defaultValue={d.name}
-              aria-label={`Nuovo nome per ${d.name}`}
-              className="h-11 text-base"
-            />
-          </ActionForm>
-        </div>
-      </details>
 
       {items.length === 0 && <p className="text-sm text-muted-foreground">Nessuna base. Aggiungine una qui sotto.</p>}
       {d.checked_at && (

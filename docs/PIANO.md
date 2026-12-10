@@ -99,7 +99,7 @@ Rivede in parte il passo 15: il caricamento del piano torna, ma lo fa **il clien
 - **Caricamento dal cliente:** in "I miei piatti" il cliente carica il PDF o la foto del piano (di solito dato dal nutrizionista), anche senza nutrizionista collegato. Stesso lettore AI (`src/lib/diet-plan.ts`) e stessa revisione (`src/components/diet-plan-import.tsx`). I piatti sono suoi (`nutritionist_id` vuoto) e non verificati. Il file non viene salvato; si chiede di coprire i dati personali.
 - **Il nutrizionista collegato** può ancora caricare il piano per il paziente, dalla scheda del paziente: i piatti restano **del paziente** e nascono già verificati.
 - **Nutrizionista = verifica, non proprietà:** un solo nutrizionista per cliente, collegamento facoltativo. Il nutrizionista vede i piatti del paziente e li segna "Verificato dal nutrizionista" (`set_dish_checked`). **Se il cliente cambia basi, grammi, alternative o momento, la verifica decade da sola** (trigger nel database). Cambiare solo il nome non la toglie.
-- **Cambia nome:** in "I miei piatti" il cliente può rinominare un piatto; il nome non fa decadere la verifica.
+- **Cambia nome:** in "I miei piatti" il cliente rinomina un piatto con la matita accanto al nome; il nome non fa decadere la verifica.
 - **Scollega:** il cliente può scollegare il nutrizionista dalla sua settimana. La condivisione degli ordini si spegne; piatti, verifiche già fatte e Gold restano.
 - **Ordini:** ogni ordine si ricorda se il piatto era verificato in quel momento (`orders.dish_checked`); il bollino compare nello storico solo per quegli ordini.
 - **Punti e storie:** invariati. I punti valgono su tutti i pasti ritirati; le card non parlano di piatti verificati (solo la card Gold dice "valutato dal mio nutrizionista").
