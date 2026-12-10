@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { Fragment, useActionState, useState } from "react";
 import { placeOrder } from "../actions";
 import type { FormState } from "@/lib/form";
 import { allergenName } from "@/lib/allergens";
@@ -176,72 +176,72 @@ export function OrderForm({
       <section className="flex flex-col gap-2" role="radiogroup" aria-label="Pasto tipo">
         <h2 className="section-title">Quale pasto</h2>
         {templates.map((t) => (
-          <Choice
-            key={t.id}
-            selected={templateId === t.id}
-            disabled={t.taken}
-            onSelect={() => {
-              setTemplateId(t.id);
-              setChoices({});
-              setAck(false);
-            }}
-          >
-            <span className="flex items-center justify-between gap-3">
-              <span className="flex flex-col">
-                <span className="text-base font-semibold">{t.name}</span>
-                <span className="text-xs font-semibold uppercase text-muted-foreground">
-                  {SLOT_LABEL[t.slot]}
+          <Fragment key={t.id}>
+            <Choice
+              selected={templateId === t.id}
+              disabled={t.taken}
+              onSelect={() => {
+                setTemplateId(t.id);
+                setChoices({});
+                setAck(false);
+              }}
+            >
+              <span className="flex items-center justify-between gap-3">
+                <span className="flex flex-col">
+                  <span className="text-base font-semibold">{t.name}</span>
+                  <span className="text-xs font-semibold uppercase text-muted-foreground">
+                    {SLOT_LABEL[t.slot]}
+                  </span>
+                  {t.verified && <CheckedBadge className="mt-1" />}
                 </span>
-                {t.verified && <CheckedBadge className="mt-1" />}
+                <MealBlob items={t.id === templateId ? items : chosenItems(t, {})} size={40} />
               </span>
-              <MealBlob items={t.id === templateId ? items : chosenItems(t, {})} size={40} />
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {t.taken
-                ? `Hai già ordinato il ${SLOT_LABEL[t.slot].toLowerCase()} di questo giorno`
-                : (t.id === templateId ? items : chosenItems(t, {})).map((i) => `${i.name} ${i.grams} g`).join(" · ")}
-            </span>
-          </Choice>
+              <span className="text-sm text-muted-foreground">
+                {t.taken
+                  ? `Hai già ordinato il ${SLOT_LABEL[t.slot].toLowerCase()} di questo giorno`
+                  : (t.id === templateId ? items : chosenItems(t, {})).map((i) => `${i.name} ${i.grams} g`).join(" · ")}
+              </span>
+            </Choice>
+            {t.id === templateId && groups.length > 0 && (
+              <div className="-mt-1 ml-4 flex flex-col gap-3 rounded-[22px] border-l-4 border-ink bg-white/80 p-4">
+                <div className="flex flex-col gap-0.5">
+                  <h3 className="text-sm font-bold uppercase tracking-wide">Scegli tu</h3>
+                  <p className="text-xs text-muted-foreground">Per questo pasto puoi scegliere tra queste basi.</p>
+                </div>
+                {groups.map((alts) => {
+                  const g = alts[0].group as number;
+                  const current = choices[g] ?? alts[0].id;
+                  return (
+                    <div key={g} role="radiogroup" aria-label={`Scelta ${g}`} className="flex flex-wrap gap-2">
+                      {alts.map((i) => (
+                        <button
+                          key={i.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={current === i.id}
+                          onClick={() => {
+                            setChoices((c) => ({ ...c, [g]: i.id }));
+                            setAck(false);
+                          }}
+                          className={cn(
+                            "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors",
+                            current === i.id ? "border-ink bg-ink text-paper" : "border-ink/15 bg-white hover:bg-paper",
+                          )}
+                        >
+                          {i.name}
+                          <span className={cn("num text-xs", current === i.id ? "text-lemon" : "text-muted-foreground")}>
+                            {i.grams} g
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Fragment>
         ))}
       </section>
-
-      {groups.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="section-title">Scegli tu</h2>
-            <p className="text-sm text-muted-foreground">Il tuo nutrizionista ti lascia scegliere tra queste basi.</p>
-          </div>
-          {groups.map((alts) => {
-            const g = alts[0].group as number;
-            const current = choices[g] ?? alts[0].id;
-            return (
-              <div key={g} role="radiogroup" aria-label={`Scelta ${g}`} className="flex flex-wrap gap-2">
-                {alts.map((i) => (
-                  <button
-                    key={i.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={current === i.id}
-                    onClick={() => {
-                      setChoices((c) => ({ ...c, [g]: i.id }));
-                      setAck(false);
-                    }}
-                    className={cn(
-                      "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors",
-                      current === i.id ? "border-ink bg-ink text-paper" : "border-ink/15 bg-white/70 hover:bg-white",
-                    )}
-                  >
-                    {i.name}
-                    <span className={cn("num text-xs", current === i.id ? "text-lemon" : "text-muted-foreground")}>
-                      {i.grams} g
-                    </span>
-                  </button>
-                ))}
-              </div>
-            );
-          })}
-        </section>
-      )}
 
       <section className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
