@@ -128,8 +128,7 @@ export function OrderForm({
   allergies: string[];
   intolerances: string[];
 }) {
-  const firstFree = templates.find((t) => !t.taken);
-  const [templateId, setTemplateId] = useState<string | null>(firstFree?.id ?? null);
+  const [templateId, setTemplateId] = useState<string | null>(null);
   const [kitchenId, setKitchenId] = useState<string | null>(
     kitchens.length === 1 ? kitchens[0].id : null,
   );
@@ -193,7 +192,14 @@ export function OrderForm({
       />
 
       <section className="flex flex-col gap-2" role="radiogroup" aria-label="Pasto tipo">
-        <h2 className="section-title">Quale pasto</h2>
+        <div className="flex flex-col gap-1">
+          <h2 className="section-title">Quale pasto</h2>
+          <p className="text-sm text-muted-foreground">
+            {template
+              ? "Sotto il pasto scelto puoi decidere le basi e i grammi."
+              : "Questi sono i pasti del tuo piano: sono solo proposte. Tocca quello che vuoi e si apre la scelta. Niente è ordinato finché non premi Conferma ordine."}
+          </p>
+        </div>
         {templates.map((t) => (
           <Fragment key={t.id}>
             <Choice
@@ -211,6 +217,16 @@ export function OrderForm({
             >
               <span className="flex items-center justify-between gap-3">
                 <span className="flex flex-col">
+                  {!t.taken && (
+                    <span
+                      className={cn(
+                        "mb-1 inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide",
+                        t.id === templateId ? "bg-ink text-lemon" : "border border-dashed border-ink/30 text-ink/60",
+                      )}
+                    >
+                      {t.id === templateId ? "Scelto" : "Proposta · tocca per scegliere"}
+                    </span>
+                  )}
                   <span className="text-base font-semibold">{t.name}</span>
                   <span className="text-xs font-semibold uppercase text-muted-foreground">
                     {SLOT_LABEL[t.slot]}
@@ -370,6 +386,7 @@ export function OrderForm({
         ))}
       </section>
 
+      {template && (
       <section className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <h2 className="section-title">Dove lo ritiri</h2>
@@ -485,6 +502,7 @@ export function OrderForm({
           </div>
         )}
       </section>
+      )}
 
       {parts.length > 1 && (
         <section className="flex flex-col gap-3 rounded-[28px] border bg-card p-5" aria-live="polite">
@@ -571,7 +589,7 @@ export function OrderForm({
           </p>
         )}
         <Button type="submit" size="lg" variant="lemon" className="h-12 rounded-full text-base" disabled={!canSubmit || pending}>
-          {pending ? "Invio…" : "Conferma ordine"}
+          {pending ? "Invio…" : template ? "Conferma ordine" : "Scegli prima un pasto"}
         </Button>
       </div>
     </form>
