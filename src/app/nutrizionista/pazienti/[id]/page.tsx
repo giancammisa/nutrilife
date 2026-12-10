@@ -11,6 +11,9 @@ import { awardGold, createDishesForPatient, readDietPlan, removeGold, setDishChe
 import { CheckedBadge } from "@/components/checked-badge";
 import { DietPlanImport } from "@/components/diet-plan-import";
 
+// La lettura del piano con l'AI può durare fino a un paio di minuti: tempo massimo 5 minuti.
+export const maxDuration = 300;
+
 export const metadata = { title: "Paziente · Nutridot" };
 
 // Il nutrizionista non è il proprietario dei piatti: li VERIFICA (bollino) o li crea dal piano dieta

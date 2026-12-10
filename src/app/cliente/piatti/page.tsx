@@ -21,6 +21,9 @@ import { CheckedBadge } from "@/components/checked-badge";
 import { DietPlanImport } from "@/components/diet-plan-import";
 import { DishName } from "./dish-name";
 
+// La lettura del piano con l'AI può durare fino a un paio di minuti: tempo massimo 5 minuti.
+export const maxDuration = 300;
+
 export const metadata = { title: "I miei piatti · Nutridot" };
 
 type Dish = {

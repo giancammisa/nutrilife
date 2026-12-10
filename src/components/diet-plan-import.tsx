@@ -69,7 +69,13 @@ export function DietPlanImport({
       const fd = new FormData();
       fd.set("file", small);
       if (privacy) fd.set("privacy", "on");
-      const res = await readPlan(fd);
+      // Se il server non risponde (tempo scaduto, rete), un messaggio chiaro invece della pagina di errore.
+      let res: PlanResult;
+      try {
+        res = await readPlan(fd);
+      } catch {
+        return setError("La lettura non è riuscita (il server non ha risposto in tempo). Riprova, magari con una foto più leggera.");
+      }
       if (!res.ok) return setError(res.error);
       setWarnings(res.plan.warnings);
       setMeals(
@@ -95,7 +101,12 @@ export function DietPlanImport({
       items: m.items.map((i) => ({ base_id: i.base_id, grams: i.grams, choice_group: i.choice_group })),
     }));
     start(async () => {
-      const res = await savePlan(payload);
+      let res: { error: string | null; ok: string | null };
+      try {
+        res = await savePlan(payload);
+      } catch {
+        return setError("Salvataggio non riuscito. Riprova.");
+      }
       if (res.error) return setError(res.error);
       setOk(res.ok);
       setMeals(null);
