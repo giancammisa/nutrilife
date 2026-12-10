@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,7 +32,6 @@ function sendErrorMessage(code: string | undefined, message: string): string {
 }
 
 export function LoginForm({ initialError }: { initialError?: string | null }) {
-  const router = useRouter();
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -61,23 +59,25 @@ export function LoginForm({ initialError }: { initialError?: string | null }) {
     setStep("code");
   }
 
-  async function verifyCode(e: React.FormEvent) {
-    e.preventDefault();
+  // e: assente quando parte da solo (codice suggerito dal telefono o incollato).
+  async function verifyCode(e?: React.FormEvent, value?: string) {
+    e?.preventDefault();
     setError(null);
     setLoading(true);
     const supabase = createClient();
     const { error } = await supabase.auth.verifyOtp({
       email: email.trim(),
-      token: code.trim(),
+      token: (value ?? code).trim(),
       type: "email",
     });
-    setLoading(false);
     if (error) {
+      setLoading(false);
       setError("Codice non valido o scaduto. Controlla l'email o chiedine uno nuovo.");
       return;
     }
-    router.replace("/home");
-    router.refresh();
+    // Ricarica completa della pagina: il server legge subito i nuovi cookie di accesso.
+    // Con la navigazione "veloce" del router, online, la pagina dopo il login a volte non si caricava.
+    window.location.assign("/home");
   }
 
   if (step === "email") {
@@ -125,7 +125,13 @@ export function LoginForm({ initialError }: { initialError?: string | null }) {
           required
           placeholder="123456"
           value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/\D/g, "");
+            // Arrivato tutto insieme = suggerito dal telefono o incollato: entra senza premere "Entra".
+            const arrivedAtOnce = digits.length - code.length >= 4;
+            setCode(digits);
+            if (arrivedAtOnce && digits.length >= 6 && !loading) void verifyCode(undefined, digits);
+          }}
           className="h-12 text-center text-2xl tracking-[0.4em]"
         />
       </div>
