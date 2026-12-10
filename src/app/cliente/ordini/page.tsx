@@ -122,22 +122,24 @@ export default async function OrdiniPage() {
     <RoleArea profile={profile} title="I miei ordini" back={{ href: "/cliente", label: "La mia settimana" }}>
       {orders.length === 0 && <p className="rounded-lg bg-muted p-4 text-sm">Non hai ancora fatto ordini.</p>}
 
-      {upcoming.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="section-title">Prossimi</h2>
-          {upcoming.map(card)}
-        </section>
-      )}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
+        {upcoming.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <h2 className="section-title">Prossimi</h2>
+            {upcoming.map(card)}
+          </section>
+        )}
 
-      {past.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="section-title">Passati</h2>
-            {spent > 0 && <span className="text-xs text-muted-foreground">Ritirati: {formatEuro(spent)}</span>}
-          </div>
-          {past.map(card)}
-        </section>
-      )}
+        {past.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="section-title">Passati</h2>
+              {spent > 0 && <span className="text-xs text-muted-foreground">Ritirati: {formatEuro(spent)}</span>}
+            </div>
+            {past.map(card)}
+          </section>
+        )}
+      </div>
     </RoleArea>
   );
 }

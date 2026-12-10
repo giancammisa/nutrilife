@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Award, Lock } from "lucide-react";
-import { RoleArea } from "@/components/role-area";
+import { RoleArea, Columns, Col } from "@/components/role-area";
 import { PendingButton } from "@/components/pending-button";
 import { requireProfile } from "@/lib/auth";
 import { BASE_CATEGORIES, categoryLabel } from "@/lib/allergens";
@@ -82,122 +82,128 @@ export default async function PazientePage({ params }: PageProps<"/nutrizionista
         Gold. Il paziente lo vede nei suoi progressi e può condividerlo.
       </p>
 
-      <section className="flex flex-col gap-4 rounded-[28px] border bg-card p-5">
-        <h2 className="section-title">Ordini degli ultimi {DAYS} giorni</h2>
+      <Columns>
+        <Col>
+          <section className="flex flex-col gap-4 rounded-[28px] border bg-card p-5">
+            <h2 className="section-title">Ordini degli ultimi {DAYS} giorni</h2>
 
-        {!summary ? (
-          <p className="text-sm text-muted-foreground">Riepilogo non disponibile in questo momento.</p>
-        ) : !summary.shared ? (
-          <p className="flex items-start gap-3 rounded-[20px] bg-muted p-4 text-sm">
-            <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span>
-              {name} non ha ancora condiviso i suoi ordini con te. Può attivarlo dalla sua app, in &quot;La mia
-              settimana&quot;.
-            </span>
-          </p>
-        ) : list.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nessun pasto ritirato negli ultimi {DAYS} giorni.</p>
-        ) : (
-          <>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1 rounded-[20px] bg-grad-lime p-4 text-ink">
-                <span className="display text-4xl">{list.length}</span>
-                <span className="text-sm font-semibold">pasti ritirati</span>
-              </div>
-              <div className="flex flex-col gap-1 rounded-[20px] bg-grad-leaf p-4 text-ink">
-                <span className="display text-4xl">{weeksDone}</span>
-                <span className="text-sm font-semibold">settimane con {WEEK_TARGET}+ pasti</span>
-              </div>
-            </div>
+            {!summary ? (
+              <p className="text-sm text-muted-foreground">Riepilogo non disponibile in questo momento.</p>
+            ) : !summary.shared ? (
+              <p className="flex items-start gap-3 rounded-[20px] bg-muted p-4 text-sm">
+                <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <span>
+                  {name} non ha ancora condiviso i suoi ordini con te. Può attivarlo dalla sua app, in &quot;La mia
+                  settimana&quot;.
+                </span>
+              </p>
+            ) : list.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Nessun pasto ritirato negli ultimi {DAYS} giorni.</p>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1 rounded-[20px] bg-grad-lime p-4 text-ink">
+                    <span className="display text-4xl">{list.length}</span>
+                    <span className="text-sm font-semibold">pasti ritirati</span>
+                  </div>
+                  <div className="flex flex-col gap-1 rounded-[20px] bg-grad-leaf p-4 text-ink">
+                    <span className="display text-4xl">{weeksDone}</span>
+                    <span className="text-sm font-semibold">settimane con {WEEK_TARGET}+ pasti</span>
+                  </div>
+                </div>
 
-            {avg.length > 0 && (
-              <div className="flex flex-col gap-2">
-                <h3 className="card-title">In media per pasto</h3>
-                <ul className="flex flex-col gap-1">
-                  {avg.map((a) => (
-                    <li key={a.label} className="flex justify-between gap-3 text-sm">
-                      <span>{a.label}</span>
-                      <span className="num">{a.grams} g</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <div className="flex flex-col gap-2">
-              <h3 className="card-title">Basi più ordinate</h3>
-              <ul className="flex flex-wrap gap-2">
-                {top.map(([base, n]) => (
-                  <li key={base} className="rounded-full border bg-white/70 px-3 py-1 text-sm">
-                    {base} <span className="num text-muted-foreground">×{n}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <h3 className="card-title">Ultimi pasti</h3>
-              <ul className="flex flex-col divide-y">
-                {list.slice(0, 12).map((m, i) => (
-                  <li key={i} className="flex flex-col gap-1 py-3">
-                    <span className="text-sm font-semibold">
-                      {formatDay(m.date)} · {SLOT_LABEL[m.slot]}
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                      {m.items.map((it) => `${it.base} ${it.grams} g`).join(" · ")}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-4 rounded-[28px] bg-ink p-5 text-paper">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex size-11 items-center justify-center rounded-full bg-lemon text-ink">
-            <Award className="size-5" aria-hidden />
-          </span>
-          <h2 className="section-title">Gold</h2>
-        </div>
-        <p className="text-sm text-paper/75">
-          Assegnalo dopo il controllo, quando gli obiettivi concordati sono raggiunti. Non contiene note né dati
-          sanitari: solo la data e il tuo nome.
-        </p>
-        {golds.length > 0 && (
-          <ul className="flex flex-col gap-2">
-            {golds.map((g) => (
-              <li key={g.id} className="flex items-center justify-between gap-3 rounded-[18px] bg-white/10 px-4 py-2 text-sm">
-                <span>Gold del {formatDay(g.awarded_on)}</span>
-                {g.nutritionist_id === profile.id && (
-                  <form action={removeGold}>
-                    <input type="hidden" name="gold_id" value={g.id} />
-                    <input type="hidden" name="patient_id" value={patientId} />
-                    <PendingButton
-                      pendingLabel="Tolgo…"
-                      variant="ghost"
-                      size="sm"
-                      className="text-paper hover:bg-white/10 hover:text-paper"
-                    >
-                      Togli
-                    </PendingButton>
-                  </form>
+                {avg.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    <h3 className="card-title">In media per pasto</h3>
+                    <ul className="flex flex-col gap-1">
+                      {avg.map((a) => (
+                        <li key={a.label} className="flex justify-between gap-3 text-sm">
+                          <span>{a.label}</span>
+                          <span className="num">{a.grams} g</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
-              </li>
-            ))}
-          </ul>
-        )}
-        <form action={awardGold}>
-          <input type="hidden" name="patient_id" value={patientId} />
-          <PendingButton
-            pendingLabel="Assegno…"
-            className="h-12 w-full rounded-full bg-lemon text-base text-ink hover:bg-lemon/90"
-          >
-            <Award aria-hidden /> Assegna il Gold
-          </PendingButton>
-        </form>
-      </section>
+
+                <div className="flex flex-col gap-2">
+                  <h3 className="card-title">Basi più ordinate</h3>
+                  <ul className="flex flex-wrap gap-2">
+                    {top.map(([base, n]) => (
+                      <li key={base} className="rounded-full border bg-white/70 px-3 py-1 text-sm">
+                        {base} <span className="num text-muted-foreground">×{n}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <h3 className="card-title">Ultimi pasti</h3>
+                  <ul className="flex flex-col divide-y">
+                    {list.slice(0, 12).map((m, i) => (
+                      <li key={i} className="flex flex-col gap-1 py-3">
+                        <span className="text-sm font-semibold">
+                          {formatDay(m.date)} · {SLOT_LABEL[m.slot]}
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                          {m.items.map((it) => `${it.base} ${it.grams} g`).join(" · ")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </>
+            )}
+          </section>
+        </Col>
+
+        <Col>
+          <section className="flex flex-col gap-4 rounded-[28px] bg-ink p-5 text-paper">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex size-11 items-center justify-center rounded-full bg-lemon text-ink">
+                <Award className="size-5" aria-hidden />
+              </span>
+              <h2 className="section-title">Gold</h2>
+            </div>
+            <p className="text-sm text-paper/75">
+              Assegnalo dopo il controllo, quando gli obiettivi concordati sono raggiunti. Non contiene note né dati
+              sanitari: solo la data e il tuo nome.
+            </p>
+            {golds.length > 0 && (
+              <ul className="flex flex-col gap-2">
+                {golds.map((g) => (
+                  <li key={g.id} className="flex items-center justify-between gap-3 rounded-[18px] bg-white/10 px-4 py-2 text-sm">
+                    <span>Gold del {formatDay(g.awarded_on)}</span>
+                    {g.nutritionist_id === profile.id && (
+                      <form action={removeGold}>
+                        <input type="hidden" name="gold_id" value={g.id} />
+                        <input type="hidden" name="patient_id" value={patientId} />
+                        <PendingButton
+                          pendingLabel="Tolgo…"
+                          variant="ghost"
+                          size="sm"
+                          className="text-paper hover:bg-white/10 hover:text-paper"
+                        >
+                          Togli
+                        </PendingButton>
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form action={awardGold}>
+              <input type="hidden" name="patient_id" value={patientId} />
+              <PendingButton
+                pendingLabel="Assegno…"
+                className="h-12 w-full rounded-full bg-lemon text-base text-ink hover:bg-lemon/90"
+              >
+                <Award aria-hidden /> Assegna il Gold
+              </PendingButton>
+            </form>
+          </section>
+        </Col>
+      </Columns>
     </RoleArea>
   );
 }

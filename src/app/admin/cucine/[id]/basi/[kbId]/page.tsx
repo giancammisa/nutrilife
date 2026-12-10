@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { RoleArea } from "@/components/role-area";
+import { RoleArea, Columns, Col } from "@/components/role-area";
 import { ActionForm } from "@/components/action-form";
 import { AllergenBadges } from "@/components/allergen-badges";
 import { CheckboxField } from "@/components/checkbox-field";
@@ -70,66 +70,72 @@ export default async function BaseCucinaPage({
         <AllergenBadges declared={row.allergens_declared} allergens={row.allergens} />
       </div>
 
-      <section className="flex flex-col gap-4 rounded-lg border bg-card p-5">
-        <div className="flex flex-col gap-1">
-          <h2 className="section-title">Prezzo</h2>
-          <p className="text-xs text-muted-foreground">
-            Costo, calo e ricarico sono riservati: il cliente vede solo il prezzo del pasto.
-          </p>
-        </div>
-        <ActionForm action={setBasePrice} submitLabel="Salva prezzo">
-          <input type="hidden" name="id" value={row.id} />
-          <input type="hidden" name="kitchen_id" value={row.kitchen_id} />
-          <PriceFields
-            initial={{
-              mode: costs?.pricing_mode ?? "da_costo",
-              priceCents: row.price_per_kg_cents,
-              costCents: costs?.cost_per_kg_cents ?? null,
-              lossPct: costs?.cooking_loss_pct != null ? Number(costs.cooking_loss_pct) : null,
-              markupPct: costs?.markup_pct != null ? Number(costs.markup_pct) : null,
-            }}
-          />
-        </ActionForm>
-      </section>
-
-      <section className="flex flex-col gap-4 rounded-lg border bg-card p-5">
-        <h2 className="section-title">Allergeni e disponibilità</h2>
-        <ActionForm action={updateKitchenBase} submitLabel="Salva allergeni">
-          <input type="hidden" name="id" value={row.id} />
-          <input type="hidden" name="kitchen_id" value={row.kitchen_id} />
-
-          <CheckboxField
-            id="declared"
-            name="declared"
-            label="Allergeni verificati con la cucina"
-            hint="Senza questa spunta il cliente vedrà “Allergeni non verificati” e dovrà confermare prima di ordinare."
-            defaultChecked={row.allergens_declared}
-          />
-
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-medium">
-              Contiene (lascia tutto vuoto se non ci sono allergeni)
-            </legend>
-            {ALLERGENS.map((a) => (
-              <CheckboxField
-                key={a.code}
-                id={`allergen-${a.code}`}
-                name="allergens"
-                value={a.code}
-                label={a.name}
-                defaultChecked={row.allergens.includes(a.code)}
+      <Columns>
+        <Col>
+          <section className="flex flex-col gap-4 rounded-lg border bg-card p-5">
+            <div className="flex flex-col gap-1">
+              <h2 className="section-title">Prezzo</h2>
+              <p className="text-xs text-muted-foreground">
+                Costo, calo e ricarico sono riservati: il cliente vede solo il prezzo del pasto.
+              </p>
+            </div>
+            <ActionForm action={setBasePrice} submitLabel="Salva prezzo">
+              <input type="hidden" name="id" value={row.id} />
+              <input type="hidden" name="kitchen_id" value={row.kitchen_id} />
+              <PriceFields
+                initial={{
+                  mode: costs?.pricing_mode ?? "da_costo",
+                  priceCents: row.price_per_kg_cents,
+                  costCents: costs?.cost_per_kg_cents ?? null,
+                  lossPct: costs?.cooking_loss_pct != null ? Number(costs.cooking_loss_pct) : null,
+                  markupPct: costs?.markup_pct != null ? Number(costs.markup_pct) : null,
+                }}
               />
-            ))}
-          </fieldset>
+            </ActionForm>
+          </section>
+        </Col>
 
-          <CheckboxField
-            id="available"
-            name="available"
-            label="Disponibile in questa gastronomia"
-            defaultChecked={row.available}
-          />
-        </ActionForm>
-      </section>
+        <Col>
+          <section className="flex flex-col gap-4 rounded-lg border bg-card p-5">
+            <h2 className="section-title">Allergeni e disponibilità</h2>
+            <ActionForm action={updateKitchenBase} submitLabel="Salva allergeni">
+              <input type="hidden" name="id" value={row.id} />
+              <input type="hidden" name="kitchen_id" value={row.kitchen_id} />
+
+              <CheckboxField
+                id="declared"
+                name="declared"
+                label="Allergeni verificati con la cucina"
+                hint="Senza questa spunta il cliente vedrà “Allergeni non verificati” e dovrà confermare prima di ordinare."
+                defaultChecked={row.allergens_declared}
+              />
+
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-2 text-sm font-medium">
+                  Contiene (lascia tutto vuoto se non ci sono allergeni)
+                </legend>
+                {ALLERGENS.map((a) => (
+                  <CheckboxField
+                    key={a.code}
+                    id={`allergen-${a.code}`}
+                    name="allergens"
+                    value={a.code}
+                    label={a.name}
+                    defaultChecked={row.allergens.includes(a.code)}
+                  />
+                ))}
+              </fieldset>
+
+              <CheckboxField
+                id="available"
+                name="available"
+                label="Disponibile in questa gastronomia"
+                defaultChecked={row.available}
+              />
+            </ActionForm>
+          </section>
+        </Col>
+      </Columns>
     </RoleArea>
   );
 }

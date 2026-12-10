@@ -11,15 +11,18 @@ export default async function SospesoPage() {
 
   return (
     <PlainShell>
-      <h1 className="text-3xl">Account non attivo</h1>
-      <p className="text-muted-foreground">
-        Il tuo account è sospeso. Contatta Nutridot per riattivarlo.
-      </p>
-      <form action={signOut}>
-        <Button type="submit" variant="outline" className="rounded-full">
-          Esci
-        </Button>
-      </form>
+      {/* Un solo gruppo: su desktop resta insieme nella colonna di sinistra. */}
+      <div className="flex flex-col gap-8">
+        <h1 className="text-3xl">Account non attivo</h1>
+        <p className="text-muted-foreground">
+          Il tuo account è sospeso. Contatta Nutridot per riattivarlo.
+        </p>
+        <form action={signOut}>
+          <Button type="submit" variant="outline" className="rounded-full">
+            Esci
+          </Button>
+        </form>
+      </div>
     </PlainShell>
   );
 }

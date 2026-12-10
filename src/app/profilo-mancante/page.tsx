@@ -13,19 +13,22 @@ export default async function ProfiloMancantePage() {
 
   return (
     <PlainShell>
-      <h1 className="text-3xl">Accesso riuscito, profilo non trovato</h1>
-      <p className="text-muted-foreground">
-        Sei entrato correttamente, ma il tuo profilo non è ancora nel database. Di solito
-        significa che le tabelle di Nutridot non sono state ancora create su Supabase.
-      </p>
-      <p className="text-muted-foreground">
-        Dopo aver eseguito i comandi SQL su Supabase, ricarica questa pagina.
-      </p>
-      <form action={signOut}>
-        <Button type="submit" className="rounded-full">
-          Esci
-        </Button>
-      </form>
+      {/* Un solo gruppo: su desktop resta insieme nella colonna di sinistra. */}
+      <div className="flex flex-col gap-8">
+        <h1 className="text-3xl">Accesso riuscito, profilo non trovato</h1>
+        <p className="text-muted-foreground">
+          Sei entrato correttamente, ma il tuo profilo non è ancora nel database. Di solito
+          significa che le tabelle di Nutridot non sono state ancora create su Supabase.
+        </p>
+        <p className="text-muted-foreground">
+          Dopo aver eseguito i comandi SQL su Supabase, ricarica questa pagina.
+        </p>
+        <form action={signOut}>
+          <Button type="submit" className="rounded-full">
+            Esci
+          </Button>
+        </form>
+      </div>
     </PlainShell>
   );
 }

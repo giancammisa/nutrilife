@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { RoleArea } from "@/components/role-area";
+import { RoleArea, Columns, Col } from "@/components/role-area";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { InviteForm } from "./invite-form";
@@ -39,47 +39,53 @@ export default async function NutrizionistaPage() {
 
   return (
     <RoleArea profile={profile} title="I tuoi pazienti">
-      <section className="flex flex-col gap-3">
-        {patients.length === 0 && (
-          <p className="text-muted-foreground">
-            Nessun paziente ancora. Crea un link d&apos;invito qui sotto e mandalo al paziente.
-          </p>
-        )}
-        {patients.map((p) => {
-          return (
-            <Link
-              key={p.patient_id}
-              href={`/nutrizionista/pazienti/${p.patient_id}`}
-              className="flex items-center justify-between gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-primary"
-            >
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate font-medium">{p.patient?.full_name || p.patient?.email}</span>
-                <span className="text-sm text-muted-foreground">
-                  Riepilogo ordini e Gold
-                </span>
-              </span>
-              <ArrowRight aria-hidden className="size-5 shrink-0" />
-            </Link>
-          );
-        })}
-      </section>
+      <Columns>
+        <Col>
+          <section className="flex flex-col gap-3">
+            {patients.length === 0 && (
+              <p className="text-muted-foreground">
+                Nessun paziente ancora. Crea un link d&apos;invito qui sotto e mandalo al paziente.
+              </p>
+            )}
+            {patients.map((p) => {
+              return (
+                <Link
+                  key={p.patient_id}
+                  href={`/nutrizionista/pazienti/${p.patient_id}`}
+                  className="flex items-center justify-between gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-primary"
+                >
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate font-medium">{p.patient?.full_name || p.patient?.email}</span>
+                    <span className="text-sm text-muted-foreground">
+                      Riepilogo ordini e Gold
+                    </span>
+                  </span>
+                  <ArrowRight aria-hidden className="size-5 shrink-0" />
+                </Link>
+              );
+            })}
+          </section>
+        </Col>
 
-      <section className="flex flex-col gap-4 rounded-lg border bg-card p-5">
-        <h2 className="section-title">Invita un paziente</h2>
-        <InviteForm />
-      </section>
+        <Col>
+          <section className="flex flex-col gap-4 rounded-lg border bg-card p-5">
+            <h2 className="section-title">Invita un paziente</h2>
+            <InviteForm />
+          </section>
 
-      {(invites ?? []).length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="section-title">Inviti in attesa</h2>
-          {(invites ?? []).map((i) => (
-            <div key={i.id} className="flex items-center justify-between rounded-lg border bg-card p-3 text-sm">
-              <span>{i.label}</span>
-              <span className="text-muted-foreground">scade il {dateFmt.format(new Date(i.expires_at))}</span>
-            </div>
-          ))}
-        </section>
-      )}
+          {(invites ?? []).length > 0 && (
+            <section className="flex flex-col gap-2">
+              <h2 className="section-title">Inviti in attesa</h2>
+              {(invites ?? []).map((i) => (
+                <div key={i.id} className="flex items-center justify-between rounded-lg border bg-card p-3 text-sm">
+                  <span>{i.label}</span>
+                  <span className="text-muted-foreground">scade il {dateFmt.format(new Date(i.expires_at))}</span>
+                </div>
+              ))}
+            </section>
+          )}
+        </Col>
+      </Columns>
     </RoleArea>
   );
 }

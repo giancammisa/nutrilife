@@ -114,8 +114,9 @@ export default async function CucinaPage({ searchParams }: PageProps<"/cucina">)
       {orders.length === 0 ? (
         <p className="rounded-lg bg-muted p-4 text-sm">Nessun ordine per {label}.</p>
       ) : (
-        <>
-          <section className="flex flex-col gap-4 rounded-[28px] bg-grad-lime p-5 text-ink">
+        // Desktop: ordini a sinistra (più larghi), riepilogo di produzione a destra. Telefono: riepilogo prima.
+        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-10">
+          <section className="flex flex-col gap-4 rounded-[28px] bg-grad-lime p-5 text-ink lg:col-start-2 lg:row-start-1">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="section-title">Da preparare</h2>
               <span className="text-sm font-medium">
@@ -150,7 +151,7 @@ export default async function CucinaPage({ searchParams }: PageProps<"/cucina">)
             </Button>
           </section>
 
-          <section className="flex flex-col gap-3">
+          <section className="flex flex-col gap-3 lg:col-start-1 lg:row-start-1">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="section-title">Ordini</h2>
               {toPrepare > 0 && <span className="text-sm text-muted-foreground">{toPrepare} da preparare</span>}
@@ -212,7 +213,7 @@ export default async function CucinaPage({ searchParams }: PageProps<"/cucina">)
               </article>
             ))}
           </section>
-        </>
+        </div>
       )}
     </RoleArea>
   );

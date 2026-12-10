@@ -1,4 +1,4 @@
-import { RoleArea } from "@/components/role-area";
+import { RoleArea, Columns, Col } from "@/components/role-area";
 import { ActionForm } from "@/components/action-form";
 import { BasePicker } from "@/components/base-picker";
 import { MealBlob } from "@/components/brand";
@@ -51,32 +51,38 @@ export default async function PiattiPage() {
         te.
       </p>
 
-      {dishes.map((d) => (
-        <DishCard key={d.id} dish={d} bases={bases ?? []} />
-      ))}
+      <Columns>
+        <Col>
+          {dishes.map((d) => (
+            <DishCard key={d.id} dish={d} bases={bases ?? []} />
+          ))}
+        </Col>
 
-      <section className="flex flex-col gap-4 rounded-[28px] border bg-card p-5">
-        <h2 className="section-title">Nuovo piatto</h2>
-        <ActionForm action={createDish} submitLabel="Crea piatto" resetOnSuccess>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="name">Nome</Label>
-            <Input id="name" name="name" required maxLength={60} placeholder="Pranzo leggero" className="h-12 text-base" />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="meal_slot">Momento</Label>
-            <select
-              id="meal_slot"
-              name="meal_slot"
-              required
-              defaultValue="pranzo"
-              className="h-12 rounded-lg border border-input bg-white/70 px-3 text-base"
-            >
-              <option value="pranzo">Pranzo</option>
-              <option value="cena">Cena</option>
-            </select>
-          </div>
-        </ActionForm>
-      </section>
+        <Col>
+          <section className="flex flex-col gap-4 rounded-[28px] border bg-card p-5">
+            <h2 className="section-title">Nuovo piatto</h2>
+            <ActionForm action={createDish} submitLabel="Crea piatto" resetOnSuccess>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="name">Nome</Label>
+                <Input id="name" name="name" required maxLength={60} placeholder="Pranzo leggero" className="h-12 text-base" />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="meal_slot">Momento</Label>
+                <select
+                  id="meal_slot"
+                  name="meal_slot"
+                  required
+                  defaultValue="pranzo"
+                  className="h-12 rounded-lg border border-input bg-white/70 px-3 text-base"
+                >
+                  <option value="pranzo">Pranzo</option>
+                  <option value="cena">Cena</option>
+                </select>
+              </div>
+            </ActionForm>
+          </section>
+        </Col>
+      </Columns>
     </RoleArea>
   );
 }
