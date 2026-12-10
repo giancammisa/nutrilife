@@ -105,3 +105,10 @@ Rivede in parte il passo 15: il caricamento del piano torna, ma lo fa **il clien
 - **Punti e storie:** invariati. I punti valgono su tutti i pasti ritirati; le card non parlano di piatti verificati (solo la card Gold dice "valutato dal mio nutrizionista").
 - **Informativa:** aggiornata (piatti, caricamento del piano con l'AI di Anthropic, cosa vede il nutrizionista, Gold). Nuova versione `2026-12-05`: tutti ridanno il consenso al prossimo accesso.
 - SQL `0016_piano_cliente_verifica.sql`: colonne `checked_by`/`checked_at` su `meal_templates` (il cliente non le può scrivere), trigger che tolgono la verifica, funzioni `create_dishes_from_plan`, `set_dish_checked`, `unlink_my_nutritionist`, colonna `orders.dish_checked`. Provato su un database di prova per cliente, altro cliente, nutrizionista collegato e non, cucina, admin e anonimo. **Da eseguire su Supabase prima di usare il nuovo codice.**
+
+## Passo 17 · Grammi diversi solo per un ordine
+- In **Ordina**, sotto il pasto scelto, c'è "Grammi" con la matita **Cambia**: il cliente aumenta o diminuisce i grammi (di 10 in 10) solo per quell'ordine, per esempio perché ha saltato un pasto. Il piatto salvato non cambia.
+- Limiti: dalla metà al doppio dei grammi del piano (massimo 1000 g). Il prezzo si aggiorna subito.
+- Se i grammi sono diversi dal piano, l'ordine **non** porta il bollino "Verificato dal nutrizionista". I punti restano.
+- La cucina vede e pesa i grammi ordinati. Il cliente (I miei ordini) e il nutrizionista (Ultimi pasti) vedono anche i grammi del piano, evidenziati quando sono diversi.
+- SQL: `supabase/migrations/0017_grammi_per_ordine.sql` (colonna `order_items.plan_grams`, nuova `place_meal` con `p_grams`, `patient_orders` con i grammi del piano).

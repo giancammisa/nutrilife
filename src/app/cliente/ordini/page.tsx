@@ -27,7 +27,7 @@ type Order = {
   allergens_unverified: boolean;
   dish_checked: boolean;
   kitchens: { name: string } | null;
-  order_items: { id: string; base_name: string; category: string; grams: number }[];
+  order_items: { id: string; base_name: string; category: string; grams: number; plan_grams: number | null }[];
 };
 
 const SLOT_LABEL = { pranzo: "Pranzo", cena: "Cena" } as const;
@@ -46,7 +46,7 @@ export default async function OrdiniPage() {
     supabase
       .from("orders")
       .select(
-        "id, pickup_date, meal_slot, template_name, price_cents, status, basket_id, allergens, intolerance_warning, allergens_unverified, dish_checked, kitchens(name), order_items(id, base_name, category, grams)",
+        "id, pickup_date, meal_slot, template_name, price_cents, status, basket_id, allergens, intolerance_warning, allergens_unverified, dish_checked, kitchens(name), order_items(id, base_name, category, grams, plan_grams)",
       )
       .eq("client_id", profile.id)
       .order("pickup_date", { ascending: false })
@@ -92,7 +92,12 @@ export default async function OrdiniPage() {
             .map((i) => (
               <li key={i.id} className="flex justify-between gap-3">
                 <span>{i.base_name}</span>
-                <span className="num">{i.grams} g</span>
+                <span className="num">
+                  {i.plan_grams != null && i.plan_grams !== i.grams && (
+                    <span className="mr-2 text-xs text-muted-foreground">piano {i.plan_grams} g →</span>
+                  )}
+                  {i.grams} g
+                </span>
               </li>
             ))}
         </ul>

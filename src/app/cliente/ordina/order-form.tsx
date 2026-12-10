@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { MealBlob } from "@/components/brand";
 import { CheckedBadge } from "@/components/checked-badge";
+import { Check, Minus, Pencil, Plus } from "lucide-react";
 
 type Item = { id: string; baseId: string; name: string; grams: number; category: string; group: number | null };
 
@@ -75,6 +76,11 @@ function optionFor(
   };
 }
 
+// Grammi possibili per un singolo ordine: dalla metà al doppio del piano (come nel database)
+function gramLimits(plan: number) {
+  return { min: Math.max(1, Math.ceil(plan / 2)), max: Math.min(1000, plan * 2) };
+}
+
 const SLOT_LABEL = { pranzo: "Pranzo", cena: "Cena" } as const;
 
 function Choice({
@@ -129,13 +135,25 @@ export function OrderForm({
   );
   const [ack, setAck] = useState(false);
   const [choices, setChoices] = useState<Record<number, string>>({});
+  // Grammi cambiati solo per questo ordine (id riga -> grammi); il piatto salvato non cambia
+  const [grams, setGrams] = useState<Record<string, number>>({});
+  const [editGrams, setEditGrams] = useState(false);
   // "Dividi": ogni parte del pasto puo' venire da un punto vendita diverso
   const [split, setSplit] = useState(false);
   const [assign, setAssign] = useState<Record<string, string>>({});
   const [state, action, pending] = useActionState<FormState, FormData>(placeOrder, { error: null, ok: null });
 
   const template = templates.find((t) => t.id === templateId) ?? null;
-  const items = template ? chosenItems(template, choices) : [];
+  const planItems = template ? chosenItems(template, choices) : [];
+  const items = planItems.map((i) => (grams[i.id] != null ? { ...i, grams: grams[i.id] } : i));
+  const changedGrams = Object.fromEntries(
+    planItems.filter((i) => grams[i.id] != null && grams[i.id] !== i.grams).map((i) => [i.id, grams[i.id]]),
+  );
+  const gramsChanged = Object.keys(changedGrams).length > 0;
+  const setItemGrams = (id: string, plan: number, value: number) => {
+    const { min, max } = gramLimits(plan);
+    setGrams((g) => ({ ...g, [id]: Math.min(max, Math.max(min, value)) }));
+  };
   const optionAt = (k: KitchenView) => optionFor(items, k, kitchenBases, allergies, intolerances);
   const canSupply = (i: Item, k: KitchenView) =>
     kitchenBases.some((kb) => kb.kitchenId === k.id && kb.baseId === i.baseId && kb.available && kb.priceCents);
@@ -167,6 +185,7 @@ export function OrderForm({
     <form action={action} className="flex flex-col gap-6">
       <input type="hidden" name="day" value={day} />
       <input type="hidden" name="template_id" value={templateId ?? ""} />
+      <input type="hidden" name="grams" value={JSON.stringify(changedGrams)} />
       <input
         type="hidden"
         name="parts"
@@ -181,6 +200,10 @@ export function OrderForm({
               selected={templateId === t.id}
               disabled={t.taken}
               onSelect={() => {
+                if (t.id !== templateId) {
+                  setGrams({});
+                  setEditGrams(false);
+                }
                 setTemplateId(t.id);
                 setChoices({});
                 setAck(false);
@@ -202,12 +225,14 @@ export function OrderForm({
                   : (t.id === templateId ? items : chosenItems(t, {})).map((i) => `${i.name} ${i.grams} g`).join(" · ")}
               </span>
             </Choice>
-            {t.id === templateId && groups.length > 0 && (
-              <div className="-mt-1 ml-4 flex flex-col gap-3 rounded-[22px] border-l-4 border-ink bg-white/80 p-4">
-                <div className="flex flex-col gap-0.5">
-                  <h3 className="text-sm font-bold uppercase tracking-wide">Scegli tu</h3>
-                  <p className="text-xs text-muted-foreground">Per questo pasto puoi scegliere tra queste basi.</p>
-                </div>
+            {t.id === templateId && !t.taken && (
+              <div className="-mt-1 ml-4 flex flex-col gap-4 rounded-[22px] border-l-4 border-ink bg-white/80 p-4">
+                {groups.length > 0 && (
+                  <div className="flex flex-col gap-0.5">
+                    <h3 className="text-sm font-bold uppercase tracking-wide">Scegli tu</h3>
+                    <p className="text-xs text-muted-foreground">Per questo pasto puoi scegliere tra queste basi.</p>
+                  </div>
+                )}
                 {groups.map((alts) => {
                   const g = alts[0].group as number;
                   const current = choices[g] ?? alts[0].id;
@@ -237,6 +262,108 @@ export function OrderForm({
                     </div>
                   );
                 })}
+
+                <div className={cn("flex flex-col gap-3", groups.length > 0 && "border-t border-ink/10 pt-3")}>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <h3 className="text-sm font-bold uppercase tracking-wide">Grammi</h3>
+                      <p className="text-xs text-muted-foreground">
+                        {gramsChanged ? "Cambiati solo per questo ordine" : "Come nel piano"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-expanded={editGrams}
+                      onClick={() => setEditGrams(!editGrams)}
+                      className={cn(
+                        "inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors",
+                        editGrams ? "border-ink bg-ink text-paper" : "border-ink/15 bg-white hover:bg-paper",
+                      )}
+                    >
+                      {editGrams ? <Check className="size-4" aria-hidden /> : <Pencil className="size-4" aria-hidden />}
+                      {editGrams ? "Fatto" : "Cambia"}
+                    </button>
+                  </div>
+
+                  {editGrams && (
+                    <>
+                      <ul className="flex flex-col gap-2">
+                        {items.map((i) => {
+                          const plan = planItems.find((x) => x.id === i.id)?.grams ?? i.grams;
+                          const { min, max } = gramLimits(plan);
+                          const changed = i.grams !== plan;
+                          return (
+                            <li
+                              key={i.id}
+                              className={cn(
+                                "flex items-center gap-3 rounded-2xl px-3 py-2",
+                                changed ? "bg-lemon/60" : "bg-paper/70",
+                              )}
+                            >
+                              <span className="flex w-0 min-w-0 flex-1 flex-col">
+                                <span className="break-words text-sm font-semibold">{i.name}</span>
+                                <span className="text-xs text-muted-foreground">
+                                  {changed ? `nel piano ${plan} g` : "come nel piano"}
+                                </span>
+                              </span>
+                              <span className="flex shrink-0 items-center gap-1">
+                                <button
+                                  type="button"
+                                  aria-label={`Meno ${i.name}`}
+                                  disabled={i.grams <= min}
+                                  onClick={() => {
+                                    setItemGrams(i.id, plan, i.grams - 10);
+                                    setAck(false);
+                                  }}
+                                  className="inline-flex size-10 items-center justify-center rounded-full border border-ink/15 bg-white disabled:opacity-30"
+                                >
+                                  <Minus className="size-4" aria-hidden />
+                                </button>
+                                <span className="num w-14 text-center text-base font-semibold" aria-live="polite">
+                                  {i.grams} g
+                                </span>
+                                <button
+                                  type="button"
+                                  aria-label={`Più ${i.name}`}
+                                  disabled={i.grams >= max}
+                                  onClick={() => {
+                                    setItemGrams(i.id, plan, i.grams + 10);
+                                    setAck(false);
+                                  }}
+                                  className="inline-flex size-10 items-center justify-center rounded-full border border-ink/15 bg-white disabled:opacity-30"
+                                >
+                                  <Plus className="size-4" aria-hidden />
+                                </button>
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      <p className="text-xs text-muted-foreground">
+                        Valgono solo per questo ordine: il piatto salvato non cambia. Puoi scegliere tra la metà e il
+                        doppio dei grammi del piano.
+                      </p>
+                      {gramsChanged && t.verified && (
+                        <p className="rounded-2xl bg-peach/50 px-3 py-2 text-xs">
+                          Con grammi diversi dal piano, questo ordine non avrà il bollino «Verificato dal
+                          nutrizionista».
+                        </p>
+                      )}
+                      {gramsChanged && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGrams({});
+                            setAck(false);
+                          }}
+                          className="self-start text-sm font-semibold underline underline-offset-4"
+                        >
+                          Torna ai grammi del piano
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             )}
           </Fragment>

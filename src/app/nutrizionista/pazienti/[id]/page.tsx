@@ -20,7 +20,7 @@ export const metadata = { title: "Paziente · Nutridot" };
 // per il paziente (piatti del paziente, già verificati). Al controllo guarda come ha ordinato
 // (solo se il paziente ha acconsentito) e assegna il Gold. I vecchi pasti tipo restano messi da parte.
 
-type Row = { date: string; slot: "pranzo" | "cena"; basket: string; base: string; category: string; grams: number };
+type Row = { date: string; slot: "pranzo" | "cena"; basket: string; base: string; category: string; grams: number; plan_grams?: number | null };
 type Summary = { shared: boolean; rows: Row[] } | null;
 type Dish = {
   id: string;
@@ -242,7 +242,22 @@ export default async function PazientePage({ params }: PageProps<"/nutrizionista
                           {formatDay(m.date)} · {SLOT_LABEL[m.slot]}
                         </span>
                         <span className="text-sm text-muted-foreground">
-                          {m.items.map((it) => `${it.base} ${it.grams} g`).join(" · ")}
+                          {m.items.map((it, j) => {
+                            const changed = it.plan_grams != null && it.plan_grams !== it.grams;
+                            return (
+                              <span key={j}>
+                                {j > 0 && " · "}
+                                {it.base}{" "}
+                                {changed ? (
+                                  <mark className="rounded bg-lemon px-1 text-ink">
+                                    {it.grams} g (piano {it.plan_grams} g)
+                                  </mark>
+                                ) : (
+                                  `${it.grams} g`
+                                )}
+                              </span>
+                            );
+                          })}
                         </span>
                       </li>
                     ))}

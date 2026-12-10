@@ -58,6 +58,9 @@ const ORDER_ERRORS: [string, string][] = [
   ["Pasto tipo non valido", "Pasto tipo non valido."],
   ["alternative", "Scegli una base per ogni scelta del pasto."],
   ["Parti del pasto", "Le parti del pasto non sono valide: ricontrolla dove ritirare ogni base."],
+  ["Grammi fuori misura", "I grammi devono stare tra la metà e il doppio di quelli del piano."],
+  ["Grammi non validi", "Grammi non validi."],
+  ["p_grams", "L'app va aggiornata: per ora ordina con i grammi del piano."],
 ];
 
 export async function placeOrder(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -83,12 +86,30 @@ export async function placeOrder(_prev: FormState, formData: FormData): Promise<
   }
   if (list.length === 0) return { error: "Scegli dove ritirare il pasto.", ok: null };
 
+  // Grammi cambiati solo per questo ordine: { id riga: grammi interi }. I limiti li controlla il database.
+  const grams: Record<string, number> = {};
+  try {
+    const raw: unknown = JSON.parse(text(formData, "grams") || "{}");
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+      for (const [id, g] of Object.entries(raw)) {
+        if (!UUID.test(id) || !Number.isInteger(g) || (g as number) < 1 || (g as number) > 1000) {
+          return { error: "Grammi non validi.", ok: null };
+        }
+        grams[id] = g as number;
+      }
+    }
+  } catch {
+    return { error: "Grammi non validi.", ok: null };
+  }
+
   const { supabase } = await client();
   const { error } = await supabase.rpc("place_meal", {
     p_template: templateId,
     p_pickup: day,
     p_ack_unverified: formData.get("ack_unverified") === "on",
     p_parts: list,
+    // solo se cambiati: così l'ordine normale funziona anche prima dell'SQL 0017
+    ...(Object.keys(grams).length > 0 ? { p_grams: grams } : {}),
   });
   if (error) {
     const known = ORDER_ERRORS.find(([key]) => error.message.includes(key));
