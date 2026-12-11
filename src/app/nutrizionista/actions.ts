@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { dbError, text, UUID, uuid, type FormState } from "@/lib/form";
-import { ACCEPTED_TYPES, extractDietPlan, MAX_FILE_BYTES, type ExtractedPlan } from "@/lib/diet-plan";
+import { cleanReviewedMeals, readPlanFromForm, type PlanResult, type ReviewedMeal } from "@/lib/diet-plan";
 
 // Ogni azione ricontrolla il ruolo; il database (RLS) controlla anche che il paziente sia suo.
 async function nutritionist() {
@@ -157,85 +157,51 @@ export async function setTemplateActive(formData: FormData): Promise<void> {
   revalidatePath(`/nutrizionista/pazienti/${patientId}`);
 }
 
-// ── Pasti tipo da un piano dieta (PDF o foto) ───────────
-
-export type PlanResult =
-  | { ok: true; plan: ExtractedPlan }
-  | { ok: false; error: string };
+// ── Piatti del paziente dal piano dieta (PDF o foto) ────
+// I piatti creati qui sono DEL PAZIENTE: il nutrizionista non ne diventa il proprietario,
+// ma nascono già con il bollino "Verificato dal nutrizionista" (lo mette il database).
 
 // Legge il piano con l'AI e restituisce una PROPOSTA. Non salva nulla, nemmeno il file.
 export async function readDietPlan(formData: FormData): Promise<PlanResult> {
-  await nutritionist();
-  const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Scegli un PDF o una foto del piano." };
-  if (file.size > MAX_FILE_BYTES) return { ok: false, error: "Il file è troppo grande (massimo 4 MB)." };
-  const mediaType = ACCEPTED_TYPES.find((t) => t === file.type);
-  if (!mediaType) return { ok: false, error: "Formato non supportato: usa un PDF o una foto JPG/PNG." };
-  if (formData.get("privacy") !== "on") {
-    return { ok: false, error: "Conferma di aver coperto nome, peso ed esami del paziente." };
-  }
-
-  const supabase = await createClient();
+  const { supabase } = await nutritionist();
   const { data: catalog } = await supabase.from("bases").select("id, name, category").eq("active", true).order("name");
-  const data = Buffer.from(await file.arrayBuffer()).toString("base64");
-  const result = await extractDietPlan({ data, mediaType }, catalog ?? []);
-  return "plan" in result ? { ok: true, plan: result.plan } : { ok: false, error: result.error };
+  return readPlanFromForm(formData, catalog ?? []);
 }
 
-export type ReviewedMeal = {
-  name: string;
-  slot: "pranzo" | "cena";
-  items: { base_id: string; grams: number; choice_group: number | null }[];
-};
-
-// Crea i pasti tipo dalla proposta rivista dal nutrizionista.
-export async function createTemplatesFromPlan(
+// Crea i piatti dalla proposta rivista dal nutrizionista (tutto o niente).
+export async function createDishesForPatient(
   patientId: string,
   meals: ReviewedMeal[],
 ): Promise<{ error: string | null; ok: string | null }> {
   if (!UUID.test(patientId)) return { error: "Paziente non valido.", ok: null };
-  const clean = meals
-    .slice(0, 12)
-    .map((m) => ({
-      name: String(m.name ?? "").trim().slice(0, 60),
-      slot: m.slot === "cena" ? "cena" : "pranzo",
-      items: (m.items ?? [])
-        .filter((i) => UUID.test(String(i.base_id)) && Number.isInteger(i.grams) && i.grams >= 1 && i.grams <= 1000)
-        .map((i) => ({
-          base_id: String(i.base_id),
-          grams: i.grams,
-          choice_group: Number.isInteger(i.choice_group) && (i.choice_group as number) >= 1 && (i.choice_group as number) <= 50 ? i.choice_group : null,
-        })),
-    }))
-    .filter((m) => m.name.length > 0 && m.items.length > 0);
-  if (clean.length === 0) return { error: "Nessun pasto completo da creare: ogni pasto ha bisogno di un nome e di almeno una base.", ok: null };
-  for (const m of clean) {
-    if (new Set(m.items.map((i) => i.base_id)).size !== m.items.length) {
-      return { error: `In "${m.name}" la stessa base compare due volte: togline una.`, ok: null };
-    }
-  }
+  const cleaned = cleanReviewedMeals(meals);
+  if ("error" in cleaned) return { error: cleaned.error, ok: null };
 
-  const { profile, supabase } = await nutritionist();
-  let created = 0;
-  for (const m of clean) {
-    const { data: tpl, error } = await supabase
-      .from("meal_templates")
-      .insert({ patient_id: patientId, nutritionist_id: profile.id, name: m.name, meal_slot: m.slot, notes: null })
-      .select("id")
-      .single();
-    if (error || !tpl) return { error: `${created} pasti creati, poi errore su "${m.name}": ${dbError(error?.code)}`, ok: null };
-    const { error: itemsError } = await supabase
-      .from("meal_template_items")
-      .insert(m.items.map((i) => ({ ...i, template_id: tpl.id })));
-    if (itemsError) {
-      await supabase.from("meal_templates").delete().eq("id", tpl.id);
-      return { error: `${created} pasti creati, poi errore sulle basi di "${m.name}".`, ok: null };
-    }
-    created += 1;
-  }
+  const { supabase } = await nutritionist();
+  const { data, error } = await supabase.rpc("create_dishes_from_plan", { p_patient: patientId, p_meals: cleaned.meals });
+  if (error) return { error: planError(error.message), ok: null };
 
   revalidatePath(`/nutrizionista/pazienti/${patientId}`);
-  return { error: null, ok: `${created} ${created === 1 ? "pasto tipo creato" : "pasti tipo creati"}.` };
+  const n = Number(data) || cleaned.meals.length;
+  return { error: null, ok: `${n} ${n === 1 ? "piatto creato" : "piatti creati"}, già verificati.` };
+}
+
+function planError(message: string): string {
+  if (message.includes("Non autorizzato")) return "Puoi creare piatti solo per i tuoi pazienti.";
+  if (message.includes("Base non valida")) return "Una delle basi non è più nel catalogo: sceglila di nuovo.";
+  if (message.includes("non valid")) return "Uno dei piatti non è valido: controlla nomi, basi e grammi.";
+  return "Salvataggio non riuscito. Riprova.";
+}
+
+// ── Verifica dei piatti del paziente ────────────────────
+
+export async function setDishChecked(formData: FormData): Promise<void> {
+  const templateId = uuid(formData, "template_id");
+  const patientId = uuid(formData, "patient_id");
+  if (!templateId || !patientId) return;
+  const { supabase } = await nutritionist();
+  await supabase.rpc("set_dish_checked", { p_template: templateId, p_checked: formData.get("checked") === "true" });
+  revalidatePath(`/nutrizionista/pazienti/${patientId}`);
 }
 
 // ── Gold (dopo il controllo) ────────────────────────────

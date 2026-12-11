@@ -48,10 +48,25 @@ export async function updateKitchen(_prev: FormState, formData: FormData): Promi
     return { error: "Costo fisso non valido (es. 1,50; massimo 100 €).", ok: null };
   }
 
+  // Posizione da Google Maps: "40.8279, 16.5530" (vuota = nessuna posizione)
+  const posText = text(formData, "position");
+  let lat: number | null = null;
+  let lng: number | null = null;
+  if (posText) {
+    const m = posText.match(/^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/);
+    lat = m ? Number(m[1]) : NaN;
+    lng = m ? Number(m[2]) : NaN;
+    if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) {
+      return { error: "Posizione non valida: incolla i due numeri di Google Maps, es. 40.8279, 16.5530.", ok: null };
+    }
+  }
+
   const supabase = await adminClient();
   const { error } = await supabase
     .from("kitchens")
     .update({
+      lat,
+      lng,
       name,
       address: text(formData, "address") || null,
       phone: text(formData, "phone") || null,

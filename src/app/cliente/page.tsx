@@ -9,7 +9,8 @@ import { allergenName, BASE_CATEGORIES } from "@/lib/allergens";
 import { FoodPhoto } from "@/components/food-art";
 import { MealBlob } from "@/components/brand";
 import { DayArc, type ArcDay } from "./day-arc";
-import { setShareOrders } from "./actions";
+import { setShareOrders, unlinkNutritionist } from "./actions";
+import { CheckedBadge } from "@/components/checked-badge";
 import { addDays, DATE_RE, formatCutoff, formatDay, isOrderOpen, romeToday } from "@/lib/dates";
 
 const weekdayLongFmt = new Intl.DateTimeFormat("it-IT", { weekday: "long", timeZone: "UTC" });
@@ -30,6 +31,7 @@ type Template = {
   meal_slot: "pranzo" | "cena";
   notes: string | null;
   nutritionist_id: string | null;
+  checked_at: string | null;
   meal_template_items: { id: string; grams: number; choice_group: number | null; bases: { name: string; category: string } | null }[];
 };
 
@@ -69,7 +71,7 @@ export default async function ClientePage({ searchParams }: PageProps<"/cliente"
         .maybeSingle(),
       supabase
         .from("meal_templates")
-        .select("id, name, meal_slot, notes, nutritionist_id, meal_template_items(id, grams, choice_group, bases(name, category))")
+        .select("id, name, meal_slot, notes, nutritionist_id, checked_at, meal_template_items(id, grams, choice_group, bases(name, category))")
         .eq("patient_id", profile.id)
         // solo i piatti composti dal cliente (i pasti tipo del nutrizionista sono messi da parte)
         .is("nutritionist_id", null)
@@ -164,7 +166,7 @@ export default async function ClientePage({ searchParams }: PageProps<"/cliente"
         )}
         {!open && dayOrders.length === 0 && <p className="text-sm text-muted-foreground">Nessun ordine.</p>}
         {open && !canOrder && dayOrders.length === 0 && (
-          <p className="text-sm text-muted-foreground">Potrai ordinare quando i tuoi pasti tipo saranno pronti.</p>
+          <p className="text-sm text-muted-foreground">Potrai ordinare quando avrai almeno un piatto in &quot;I miei piatti&quot;.</p>
         )}
       </div>
     );
@@ -183,7 +185,7 @@ export default async function ClientePage({ searchParams }: PageProps<"/cliente"
 
           {templates.length === 0 && (
             <p className="rounded-[20px] bg-muted p-4 text-sm">
-              Componi il tuo primo piatto pesato in &quot;I miei piatti&quot;: scegli le basi e i grammi, poi ordinalo.
+              Vai in &quot;I miei piatti&quot;: componi il tuo primo piatto o carica il piano del tuo nutrizionista. Poi ordinalo.
             </p>
           )}
 
@@ -209,6 +211,28 @@ export default async function ClientePage({ searchParams }: PageProps<"/cliente"
                 {profile.share_orders ? "Spegni" : "Attiva"}
               </Button>
             </form>
+          )}
+          {link && (
+            <details className="rounded-lg border bg-card p-4 text-sm">
+              <summary className="cursor-pointer font-medium">
+                Collegato a {nutritionist ?? "il tuo nutrizionista"}
+              </summary>
+              <div className="mt-3 flex flex-col gap-3 text-muted-foreground">
+                <p>
+                  Il tuo nutrizionista vede i tuoi piatti per verificarli. I tuoi ordini li vede solo se attivi la
+                  condivisione.
+                </p>
+                <p>
+                  Se scolleghi, la condivisione degli ordini si spegne. I piatti restano tuoi, con le verifiche già
+                  fatte.
+                </p>
+                <form action={unlinkNutritionist}>
+                  <Button type="submit" variant="outline" size="sm" className="rounded-full text-destructive">
+                    Scollega il nutrizionista
+                  </Button>
+                </form>
+              </div>
+            </details>
           )}
           <Link
             href="/cliente/allergie"
@@ -238,7 +262,7 @@ export default async function ClientePage({ searchParams }: PageProps<"/cliente"
           >
             <span className="flex flex-col">
               <span className="font-medium">I miei piatti</span>
-              <span className="text-muted-foreground">Componi i tuoi piatti pesati</span>
+              <span className="text-muted-foreground">Componi i tuoi piatti o carica il tuo piano</span>
             </span>
             <ArrowRight aria-hidden className="size-5 shrink-0" />
           </Link>
@@ -257,7 +281,7 @@ export default async function ClientePage({ searchParams }: PageProps<"/cliente"
             <div className="flex flex-col lg:col-span-2">
               <h2 className="section-title">I tuoi piatti</h2>
               <p className="text-sm text-muted-foreground">
-                {nutritionist ? `Il Gold lo assegna ${nutritionist} dopo il controllo` : "Composti da te"}
+                {nutritionist ? `Tuoi. ${nutritionist} li può verificare` : "Composti da te"}
               </p>
             </div>
             {templates.map((t, idx) => (
@@ -276,6 +300,7 @@ export default async function ClientePage({ searchParams }: PageProps<"/cliente"
                     <span className="text-xs font-semibold uppercase text-muted-foreground">
                       {SLOT_LABEL[t.meal_slot]}
                     </span>
+                    {t.checked_at && <CheckedBadge className="mt-1" />}
                   </div>
                   <MealBlob
                     items={t.meal_template_items

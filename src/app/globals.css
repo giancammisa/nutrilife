@@ -253,6 +253,16 @@
   .aura-blob, .twinkle, .grow-x, .pop-in { animation: none; }
 }
 
+/* Barra di caricamento al cambio pagina */
+.loading-bar { animation: loading-bar 1s ease-in-out infinite; }
+@keyframes loading-bar {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-bar { animation: none; }
+}
+
 /* Le etichette si stampano sempre chiare. */
 @media print {
   html, body { background: #fff !important; color: #000 !important; }

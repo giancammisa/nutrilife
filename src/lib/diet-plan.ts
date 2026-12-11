@@ -5,7 +5,7 @@ import { z } from "zod";
 
 // Lettura di un piano dieta (PDF o foto) con Claude: propone i pasti tipo con basi del catalogo.
 // Il file non viene salvato da nessuna parte: arriva qui, si manda a Claude, si scarta.
-// Il risultato è solo una PROPOSTA: il nutrizionista la rivede e la conferma.
+// Il risultato è solo una PROPOSTA: chi carica (cliente o nutrizionista) la rivede e la conferma.
 
 export const MAX_FILE_BYTES = 4 * 1024 * 1024; // Vercel accetta richieste fino a ~4,5 MB
 export const ACCEPTED_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
@@ -35,7 +35,7 @@ const PlanSchema = z.object({
       }),
     )
     .describe("Solo pranzi e cene"),
-  warnings: z.array(z.string()).describe("Dubbi di lettura da far controllare al nutrizionista, in italiano"),
+  warnings: z.array(z.string()).describe("Dubbi di lettura da far controllare a chi carica il piano, in italiano"),
 });
 
 export type ExtractedPlan = z.infer<typeof PlanSchema>;
@@ -119,4 +119,65 @@ export async function extractDietPlan(
     }
     return { error: "Lettura non riuscita. Riprova." };
   }
+}
+
+// ── Parti comuni a cliente e nutrizionista ─────────────────────────
+
+export type PlanResult = { ok: true; plan: ExtractedPlan } | { ok: false; error: string };
+
+export type ReviewedMeal = {
+  name: string;
+  slot: "pranzo" | "cena";
+  items: { base_id: string; grams: number; choice_group: number | null }[];
+};
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Controlla il file e lo manda all'AI. Il chiamante ha già controllato il ruolo.
+export async function readPlanFromForm(
+  formData: FormData,
+  catalog: Base[],
+): Promise<PlanResult> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Scegli un PDF o una foto del piano." };
+  if (file.size > MAX_FILE_BYTES) return { ok: false, error: "Il file è troppo grande (massimo 4 MB)." };
+  const mediaType = ACCEPTED_TYPES.find((t) => t === file.type);
+  if (!mediaType) return { ok: false, error: "Formato non supportato: usa un PDF o una foto JPG/PNG." };
+  if (formData.get("privacy") !== "on") {
+    return { ok: false, error: "Conferma di aver coperto nome, peso, esami e gli altri dati personali." };
+  }
+  const data = Buffer.from(await file.arrayBuffer()).toString("base64");
+  const result = await extractDietPlan({ data, mediaType }, catalog);
+  return "plan" in result ? { ok: true, plan: result.plan } : { ok: false, error: result.error };
+}
+
+// Pulisce la proposta rivista prima di mandarla al database (che ricontrolla tutto).
+export function cleanReviewedMeals(meals: ReviewedMeal[]): { meals: ReviewedMeal[] } | { error: string } {
+  const clean = (Array.isArray(meals) ? meals : [])
+    .slice(0, 12)
+    .map((m) => ({
+      name: String(m?.name ?? "").trim().slice(0, 60),
+      slot: (m?.slot === "cena" ? "cena" : "pranzo") as ReviewedMeal["slot"],
+      items: (Array.isArray(m?.items) ? m.items : [])
+        .slice(0, 30)
+        .filter((i) => UUID_RE.test(String(i?.base_id)) && Number.isInteger(i.grams) && i.grams >= 1 && i.grams <= 1000)
+        .map((i) => ({
+          base_id: String(i.base_id),
+          grams: i.grams,
+          choice_group:
+            Number.isInteger(i.choice_group) && (i.choice_group as number) >= 1 && (i.choice_group as number) <= 50
+              ? i.choice_group
+              : null,
+        })),
+    }))
+    .filter((m) => m.name.length > 0 && m.items.length > 0);
+  if (clean.length === 0) {
+    return { error: "Nessun piatto completo da creare: ogni piatto ha bisogno di un nome e di almeno una base." };
+  }
+  for (const m of clean) {
+    if (new Set(m.items.map((i) => i.base_id)).size !== m.items.length) {
+      return { error: `In "${m.name}" la stessa base compare due volte: togline una.` };
+    }
+  }
+  return { meals: clean };
 }

@@ -16,8 +16,8 @@ export default async function InvitoPage({ params }: PageProps<"/invito/[token]"
       <div className="flex flex-col gap-3">
         <h1 className="text-[2.4rem]">Sei stato invitato</h1>
         <p className="text-lg text-muted-foreground">
-          Il tuo nutrizionista ti invita su Nutridot: preparerà i tuoi pasti tipo, tu sceglierai i
-          giorni e la gastronomia ti preparerà il pasto già pesato.
+          Il tuo nutrizionista ti invita su Nutridot: potrà verificare i tuoi piatti. Tu scegli i
+          giorni e la gastronomia ti prepara il pasto già pesato.
         </p>
       </div>
 

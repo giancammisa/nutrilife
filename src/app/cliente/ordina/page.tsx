@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { RoleArea, Narrow } from "@/components/role-area";
 import { requireProfile } from "@/lib/auth";
@@ -13,6 +14,7 @@ type Template = {
   name: string;
   meal_slot: "pranzo" | "cena";
   nutritionist_id: string | null;
+  checked_at: string | null;
   meal_template_items: { id: string; base_id: string; grams: number; choice_group: number | null; bases: { name: string; category: string } | null }[];
 };
 
@@ -37,17 +39,17 @@ export default async function OrdinaPage({ searchParams }: PageProps<"/cliente/o
   // Giorno non valido, troppo lontano o già chiuso: si torna alla settimana.
   if (!day || day > addDays(romeToday(), 14) || !isOrderOpen(day, cutoffHour)) redirect("/cliente");
 
-  const [{ data: tplData }, { data: kitchens }, { data: me }, { data: dayOrders }] = await Promise.all([
+  const [{ data: tplData }, kitchenRes, meRes, { data: dayOrders }] = await Promise.all([
     supabase
       .from("meal_templates")
-      .select("id, name, meal_slot, nutritionist_id, meal_template_items(id, base_id, grams, choice_group, bases(name, category))")
+      .select("id, name, meal_slot, nutritionist_id, checked_at, meal_template_items(id, base_id, grams, choice_group, bases(name, category))")
       .eq("patient_id", profile.id)
       .is("nutritionist_id", null)
       .eq("active", true)
       .order("meal_slot")
       .order("name"),
-    supabase.from("kitchens").select("id, name, address, fixed_fee_cents").eq("active", true).order("name"),
-    supabase.from("profiles").select("allergies, intolerances").eq("id", profile.id).single(),
+    supabase.from("kitchens").select("id, name, address, fixed_fee_cents, lat, lng").eq("active", true).order("name"),
+    supabase.from("profiles").select("allergies, intolerances, favorite_kitchen_id").eq("id", profile.id).single(),
     supabase
       .from("orders")
       .select("meal_slot")
@@ -56,6 +58,23 @@ export default async function OrdinaPage({ searchParams }: PageProps<"/cliente/o
       .neq("status", "annullato"),
   ]);
 
+  // Se il database non ha ancora le colonne del passo 19 (posizione e preferita),
+  // la pagina funziona lo stesso, senza distanza e senza preferita.
+  const kitchens: { id: string; name: string; address: string | null; fixed_fee_cents: number | null; lat: number | null; lng: number | null }[] =
+    kitchenRes.error
+      ? ((
+          await supabase.from("kitchens").select("id, name, address, fixed_fee_cents").eq("active", true).order("name")
+        ).data ?? []).map((k) => ({ ...k, lat: null, lng: null }))
+      : (kitchenRes.data ?? []);
+  const me: { allergies: string[] | null; intolerances: string[] | null; favorite_kitchen_id: string | null } | null =
+    meRes.error
+      ? await supabase
+          .from("profiles")
+          .select("allergies, intolerances")
+          .eq("id", profile.id)
+          .single()
+          .then(({ data }) => (data ? { ...data, favorite_kitchen_id: null } : null))
+      : meRes.data;
   const templates = (tplData ?? []) as unknown as Template[];
   const kitchenIds = (kitchens ?? []).map((k) => k.id);
   const { data: kbData } = kitchenIds.length
@@ -66,9 +85,18 @@ export default async function OrdinaPage({ searchParams }: PageProps<"/cliente/o
     : { data: [] };
   const kitchenBases = (kbData ?? []) as KitchenBase[];
 
+  // Pasto libero: solo le basi che almeno un punto vendita ha davvero
+  const offered = [...new Set(kitchenBases.filter((kb) => kb.available && kb.price_per_kg_cents).map((kb) => kb.base_id))];
+  const { data: baseData } = offered.length
+    ? await supabase.from("bases").select("id, name, category").eq("active", true).in("id", offered).order("name")
+    : { data: [] };
+
   const allergies: string[] = me?.allergies ?? [];
   const intolerances: string[] = me?.intolerances ?? [];
   const takenSlots = new Set((dayOrders ?? []).map((o) => o.meal_slot as string));
+  // Ultimo modo usato per ordinare (per piatto / per gastronomia), ricordato dal telefono
+  const savedMode = (await cookies()).get("nd_ordina_modo")?.value;
+  const initialMode = savedMode === "gastronomia" ? "gastronomia" : "piatto";
   const catOrder = (c: string) => BASE_CATEGORIES.findIndex((x) => x.value === c);
 
   return (
@@ -78,9 +106,9 @@ export default async function OrdinaPage({ searchParams }: PageProps<"/cliente/o
           Puoi ordinare o cambiare idea {formatCutoff(day, cutoffHour)}. Paghi al ritiro in gastronomia.
         </p>
 
-        {templates.length === 0 || (kitchens ?? []).length === 0 ? (
+        {(kitchens ?? []).length === 0 ? (
           <p className="rounded-lg bg-muted p-4 text-sm">
-            Al momento non ci sono pasti tipo o gastronomie disponibili.
+            Al momento non ci sono gastronomie disponibili.
           </p>
         ) : (
           <OrderForm
@@ -89,7 +117,7 @@ export default async function OrdinaPage({ searchParams }: PageProps<"/cliente/o
               id: t.id,
               name: t.name,
               slot: t.meal_slot,
-              verified: Boolean(t.nutritionist_id),
+              verified: Boolean(t.checked_at),
               taken: takenSlots.has(t.meal_slot),
               items: [...t.meal_template_items]
                 .sort(
@@ -111,7 +139,11 @@ export default async function OrdinaPage({ searchParams }: PageProps<"/cliente/o
               name: k.name,
               address: k.address,
               feeCents: k.fixed_fee_cents ?? 0,
+              lat: k.lat,
+              lng: k.lng,
             }))}
+            initialMode={initialMode}
+            favoriteKitchenId={me?.favorite_kitchen_id ?? null}
             kitchenBases={kitchenBases.map((kb) => ({
               kitchenId: kb.kitchen_id,
               baseId: kb.base_id,
@@ -122,6 +154,8 @@ export default async function OrdinaPage({ searchParams }: PageProps<"/cliente/o
             }))}
             allergies={allergies}
             intolerances={intolerances}
+            bases={(baseData ?? []).map((b) => ({ id: b.id, name: b.name, category: b.category }))}
+            takenSlots={[...takenSlots].filter((s): s is "pranzo" | "cena" => s === "pranzo" || s === "cena")}
           />
         )}
       </Narrow>

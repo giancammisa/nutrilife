@@ -12,7 +12,7 @@ const ESEMPIO = [
 ];
 
 const PASSI: { n: string; title: string; text: string; bg: string; foto: FotoName | null }[] = [
-  { n: "01", title: "Il nutrizionista", text: "prepara i tuoi pasti tipo, con basi e grammi.", bg: "bg-grad-lime", foto: null },
+  { n: "01", title: "Il nutrizionista", text: "ti dà il piano: lo carichi e diventa i tuoi piatti, con basi e grammi.", bg: "bg-grad-lime", foto: null },
   { n: "02", title: "Tu scegli", text: "i giorni e la gastronomia, entro le 18:00 del giorno prima.", bg: "bg-grad-leaf", foto: "piselli" },
   { n: "03", title: "Ritiri", text: "il pasto già pesato, con l'etichetta degli allergeni.", bg: "bg-grad-fog", foto: "pompelmo" },
 ];

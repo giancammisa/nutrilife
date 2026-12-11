@@ -93,3 +93,35 @@ Scelta: l'app **non controlla la dieta**. Un piano a regole (parti, grammi, gior
 - SQL `0015_ordini_liberi_gold.sql`: colonna `profiles.share_orders`, funzione `patient_orders`, tabella `gold_awards` con RLS. SQL `0015` eseguito su Supabase (27/11/2026).
 
 **Idee per dopo (non decise):** grammi crudo→cotto sulle basi e sull'etichetta; data di preparazione e "consumare entro" sull'etichetta; note di preparazione per la cucina.
+
+## Passo 16 · Il cliente carica il piano, il nutrizionista verifica (deciso il 05/12/2026)
+Rivede in parte il passo 15: il caricamento del piano torna, ma lo fa **il cliente**.
+- **Caricamento dal cliente:** in "I miei piatti" il cliente carica il PDF o la foto del piano (di solito dato dal nutrizionista), anche senza nutrizionista collegato. Stesso lettore AI (`src/lib/diet-plan.ts`) e stessa revisione (`src/components/diet-plan-import.tsx`). I piatti sono suoi (`nutritionist_id` vuoto) e non verificati. Il file non viene salvato; si chiede di coprire i dati personali.
+- **Il nutrizionista collegato** può ancora caricare il piano per il paziente, dalla scheda del paziente: i piatti restano **del paziente** e nascono già verificati.
+- **Nutrizionista = verifica, non proprietà:** un solo nutrizionista per cliente, collegamento facoltativo. Il nutrizionista vede i piatti del paziente e li segna "Verificato dal nutrizionista" (`set_dish_checked`). **Se il cliente cambia basi, grammi, alternative o momento, la verifica decade da sola** (trigger nel database). Cambiare solo il nome non la toglie.
+- **Cambia nome:** in "I miei piatti" il cliente rinomina un piatto con la matita accanto al nome; il nome non fa decadere la verifica.
+- **Scollega:** il cliente può scollegare il nutrizionista dalla sua settimana. La condivisione degli ordini si spegne; piatti, verifiche già fatte e Gold restano.
+- **Ordini:** ogni ordine si ricorda se il piatto era verificato in quel momento (`orders.dish_checked`); il bollino compare nello storico solo per quegli ordini.
+- **Punti e storie:** invariati. I punti valgono su tutti i pasti ritirati; le card non parlano di piatti verificati (solo la card Gold dice "valutato dal mio nutrizionista").
+- **Informativa:** aggiornata (piatti, caricamento del piano con l'AI di Anthropic, cosa vede il nutrizionista, Gold). Nuova versione `2026-12-05`: tutti ridanno il consenso al prossimo accesso.
+- SQL `0016_piano_cliente_verifica.sql`: colonne `checked_by`/`checked_at` su `meal_templates` (il cliente non le può scrivere), trigger che tolgono la verifica, funzioni `create_dishes_from_plan`, `set_dish_checked`, `unlink_my_nutritionist`, colonna `orders.dish_checked`. Provato su un database di prova per cliente, altro cliente, nutrizionista collegato e non, cucina, admin e anonimo. **Da eseguire su Supabase prima di usare il nuovo codice.**
+
+## Passo 17 · Grammi diversi solo per un ordine
+- In **Ordina**, sotto il pasto scelto, c'è "Grammi" con la matita **Cambia**: il cliente aumenta o diminuisce i grammi (di 10 in 10) solo per quell'ordine, per esempio perché ha saltato un pasto. Il piatto salvato non cambia.
+- Limiti: dalla metà al doppio dei grammi del piano (massimo 1000 g). Il prezzo si aggiorna subito.
+- Se i grammi sono diversi dal piano, l'ordine **non** porta il bollino "Verificato dal nutrizionista". I punti restano.
+- La cucina vede e pesa i grammi ordinati. Il cliente (I miei ordini) e il nutrizionista (Ultimi pasti) vedono anche i grammi del piano, evidenziati quando sono diversi.
+- SQL: `supabase/migrations/0017_grammi_per_ordine.sql` (colonna `order_items.plan_grams`, nuova `place_meal` con `p_grams`, `patient_orders` con i grammi del piano).
+
+## Passo 18 · Pasto libero
+- In **Ordina**, dopo i piatti, c'è **Pasto libero**: il cliente sceglie pranzo o cena, aggiunge le basi che vuole (solo quelle che almeno un punto vendita ha) e i grammi (da 10 a 1000 g), poi sceglie dove ritirare come per gli altri pasti.
+- Di base vale solo per quell'ordine: non finisce tra i piatti. Con "Salvalo anche tra i miei piatti" e un nome, lo ritrova in I miei piatti.
+- Nessun bollino "Verificato": è un pasto scelto dal cliente.
+- SQL: `supabase/migrations/0018_pasto_libero.sql` (funzione `place_free_meal`: crea il piatto, ordina con `place_meal`, poi spegne il piatto se non va salvato; tutto o niente).
+
+## Passo 19 — Ordinare "per gastronomia"
+- In Ordina c'è un interruttore: **Per piatto** (come prima) o **Per gastronomia** (prima dove ritiri, poi il pasto con quello che hanno lì). Il telefono ricorda l'ultimo modo usato.
+- Elenco gastronomie: la preferita (stellina, salvata nel profilo) in cima, poi la più vicina. Per ogni gastronomia: quanti dei tuoi piatti ha completi.
+- Distanza: il telefono chiede la posizione solo se tocchi "Usa la mia posizione"; il calcolo avviene sul telefono, la posizione non arriva al server.
+- Le alternative che lì non ci sono restano visibili ma grigie, con "solo in …".
+- SQL `0019_scelta_per_gastronomia.sql`: posizione delle gastronomie (l'admin la incolla da Google Maps) e gastronomia preferita del cliente.
