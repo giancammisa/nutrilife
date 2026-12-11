@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useTurnstile } from "@/components/turnstile";
 
 type Step = "email" | "code";
 
@@ -17,6 +18,8 @@ function sendErrorMessage(code: string | undefined, message: string): string {
       return "Troppe richieste in poco tempo. Aspetta qualche minuto e riprova.";
     case "email_address_not_authorized":
       return "Per ora le email possono arrivare solo agli indirizzi del team Nutridot.";
+    case "captcha_failed":
+      return "Il controllo anti-bot non è andato a buon fine. Ricarica la pagina e riprova.";
     case "email_address_invalid":
       return "Questo indirizzo email non è valido.";
     case "otp_disabled":
@@ -37,16 +40,27 @@ export function LoginForm({ initialError }: { initialError?: string | null }) {
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
+  const { boxRef, getToken } = useTurnstile();
 
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setLoading(true);
+    // Controllo anti-bot (invisibile): se non riesce, non si chiede il codice
+    let captchaToken = "";
+    try {
+      captchaToken = await getToken();
+    } catch {
+      setLoading(false);
+      setError("Il controllo anti-bot non è riuscito. Controlla la connessione e riprova.");
+      return;
+    }
     const supabase = createClient();
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: {
         shouldCreateUser: true,
+        ...(captchaToken ? { captchaToken } : {}),
         // Se l'email contiene un link invece del codice, riporta qui.
         emailRedirectTo: `${window.location.origin}/auth/callback`,
       },
@@ -97,6 +111,8 @@ export function LoginForm({ initialError }: { initialError?: string | null }) {
             className="h-12 text-base"
           />
         </div>
+        {/* CAPTCHA invisibile: compare solo se Cloudflare chiede una conferma */}
+        <div ref={boxRef} />
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button type="submit" size="lg" className="h-12 rounded-full text-base" disabled={loading}>
           {loading ? "Invio in corso…" : "Ricevi il codice"}
