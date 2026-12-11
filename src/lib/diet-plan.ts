@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
 
 // Lettura di un piano dieta (PDF o foto) con Claude: propone i pasti tipo con basi del catalogo.
 // Il file non viene salvato da nessuna parte: arriva qui, si manda a Claude, si scarta.
@@ -133,6 +134,21 @@ export type ReviewedMeal = {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Ogni lettura con l'AI costa: il database conta quante ne fa ogni persona (SQL 0020)
+// e dice di no oltre il limite, così un bot o un account rubato non fa salire il conto.
+// Restituisce un messaggio d'errore, oppure null se si può procedere.
+async function takeAiReading(): Promise<string | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("take_ai_reading");
+  // Funzione non ancora creata nel database (SQL 0020 non eseguito): per ora si lascia passare.
+  if (error?.code === "PGRST202") return null;
+  if (error) return "Lettura non disponibile in questo momento. Riprova tra poco.";
+  if (data !== true) {
+    return "Hai raggiunto il numero massimo di letture automatiche per oggi. Riprova domani o inserisci i piatti a mano.";
+  }
+  return null;
+}
+
 // Controlla il file e lo manda all'AI. Il chiamante ha già controllato il ruolo.
 export async function readPlanFromForm(
   formData: FormData,
@@ -146,6 +162,8 @@ export async function readPlanFromForm(
   if (formData.get("privacy") !== "on") {
     return { ok: false, error: "Conferma di aver coperto nome, peso, esami e gli altri dati personali." };
   }
+  const limit = await takeAiReading();
+  if (limit) return { ok: false, error: limit };
   const data = Buffer.from(await file.arrayBuffer()).toString("base64");
   const result = await extractDietPlan({ data, mediaType }, catalog);
   return "plan" in result ? { ok: true, plan: result.plan } : { ok: false, error: result.error };

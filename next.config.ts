@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Non dire a tutti che il sito è fatto con Next.js
+  poweredByHeader: false,
   // Prova dal telefono sulla stessa rete Wi-Fi (solo in sviluppo).
   allowedDevOrigins: ["192.168.1.10"],
   // Solo in sviluppo: indirizzi dei file diversi a ogni avvio, così il telefono non riusa copie vecchie.
@@ -15,6 +17,13 @@ const nextConfig: NextConfig = {
         { key: "X-Frame-Options", value: "DENY" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=()" },
+        // Solo HTTPS per due anni (anche se qualcuno scrive http://)
+        { key: "Strict-Transport-Security", value: "max-age=63072000" },
+        // Nessun sito può mettere Nutridot dentro una sua pagina, né cambiare dove vanno i moduli
+        {
+          key: "Content-Security-Policy",
+          value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+        },
       ],
     };
     if (process.env.NODE_ENV !== "development") return [security];
