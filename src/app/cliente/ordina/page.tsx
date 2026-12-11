@@ -39,7 +39,7 @@ export default async function OrdinaPage({ searchParams }: PageProps<"/cliente/o
   // Giorno non valido, troppo lontano o già chiuso: si torna alla settimana.
   if (!day || day > addDays(romeToday(), 14) || !isOrderOpen(day, cutoffHour)) redirect("/cliente");
 
-  const [{ data: tplData }, { data: kitchens }, { data: me }, { data: dayOrders }] = await Promise.all([
+  const [{ data: tplData }, kitchenRes, meRes, { data: dayOrders }] = await Promise.all([
     supabase
       .from("meal_templates")
       .select("id, name, meal_slot, nutritionist_id, checked_at, meal_template_items(id, base_id, grams, choice_group, bases(name, category))")
@@ -58,6 +58,23 @@ export default async function OrdinaPage({ searchParams }: PageProps<"/cliente/o
       .neq("status", "annullato"),
   ]);
 
+  // Se il database non ha ancora le colonne del passo 19 (posizione e preferita),
+  // la pagina funziona lo stesso, senza distanza e senza preferita.
+  const kitchens: { id: string; name: string; address: string | null; fixed_fee_cents: number | null; lat: number | null; lng: number | null }[] =
+    kitchenRes.error
+      ? ((
+          await supabase.from("kitchens").select("id, name, address, fixed_fee_cents").eq("active", true).order("name")
+        ).data ?? []).map((k) => ({ ...k, lat: null, lng: null }))
+      : (kitchenRes.data ?? []);
+  const me: { allergies: string[] | null; intolerances: string[] | null; favorite_kitchen_id: string | null } | null =
+    meRes.error
+      ? await supabase
+          .from("profiles")
+          .select("allergies, intolerances")
+          .eq("id", profile.id)
+          .single()
+          .then(({ data }) => (data ? { ...data, favorite_kitchen_id: null } : null))
+      : meRes.data;
   const templates = (tplData ?? []) as unknown as Template[];
   const kitchenIds = (kitchens ?? []).map((k) => k.id);
   const { data: kbData } = kitchenIds.length
