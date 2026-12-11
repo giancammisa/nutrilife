@@ -67,6 +67,12 @@ export default async function OrdinaPage({ searchParams }: PageProps<"/cliente/o
     : { data: [] };
   const kitchenBases = (kbData ?? []) as KitchenBase[];
 
+  // Pasto libero: solo le basi che almeno un punto vendita ha davvero
+  const offered = [...new Set(kitchenBases.filter((kb) => kb.available && kb.price_per_kg_cents).map((kb) => kb.base_id))];
+  const { data: baseData } = offered.length
+    ? await supabase.from("bases").select("id, name, category").eq("active", true).in("id", offered).order("name")
+    : { data: [] };
+
   const allergies: string[] = me?.allergies ?? [];
   const intolerances: string[] = me?.intolerances ?? [];
   const takenSlots = new Set((dayOrders ?? []).map((o) => o.meal_slot as string));
@@ -79,9 +85,9 @@ export default async function OrdinaPage({ searchParams }: PageProps<"/cliente/o
           Puoi ordinare o cambiare idea {formatCutoff(day, cutoffHour)}. Paghi al ritiro in gastronomia.
         </p>
 
-        {templates.length === 0 || (kitchens ?? []).length === 0 ? (
+        {(kitchens ?? []).length === 0 ? (
           <p className="rounded-lg bg-muted p-4 text-sm">
-            Al momento non ci sono piatti o gastronomie disponibili.
+            Al momento non ci sono gastronomie disponibili.
           </p>
         ) : (
           <OrderForm
@@ -123,6 +129,8 @@ export default async function OrdinaPage({ searchParams }: PageProps<"/cliente/o
             }))}
             allergies={allergies}
             intolerances={intolerances}
+            bases={(baseData ?? []).map((b) => ({ id: b.id, name: b.name, category: b.category }))}
+            takenSlots={[...takenSlots].filter((s): s is "pranzo" | "cena" => s === "pranzo" || s === "cena")}
           />
         )}
       </Narrow>

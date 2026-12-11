@@ -11,7 +11,8 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { MealBlob } from "@/components/brand";
 import { CheckedBadge } from "@/components/checked-badge";
-import { Check, Minus, Pencil, Plus } from "lucide-react";
+import { Check, Minus, Pencil, Plus, X } from "lucide-react";
+import { BASE_CATEGORIES, categoryLabel } from "@/lib/allergens";
 
 type Item = { id: string; baseId: string; name: string; grams: number; category: string; group: number | null };
 
@@ -81,6 +82,170 @@ function gramLimits(plan: number) {
   return { min: Math.max(1, Math.ceil(plan / 2)), max: Math.min(1000, plan * 2) };
 }
 
+const FREE = "pasto-libero";
+
+type Slot = "pranzo" | "cena";
+type BaseView = { id: string; name: string; category: string };
+
+// Pasto libero: momento, basi e grammi scelti al momento; volendo si salva tra i piatti
+function FreeComposer({
+  bases,
+  items,
+  slot,
+  takenSlots,
+  save,
+  name,
+  onSlot,
+  onItems,
+  onSave,
+  onName,
+}: {
+  bases: BaseView[];
+  items: { baseId: string; grams: number }[];
+  slot: Slot;
+  takenSlots: Slot[];
+  save: boolean;
+  name: string;
+  onSlot: (s: Slot) => void;
+  onItems: (next: { baseId: string; grams: number }[]) => void;
+  onSave: (v: boolean) => void;
+  onName: (v: string) => void;
+}) {
+  const setGramsOf = (baseId: string, g: number) =>
+    onItems(items.map((x) => (x.baseId === baseId ? { ...x, grams: Math.min(1000, Math.max(10, g)) } : x)));
+  const free = bases.filter((b) => !items.some((x) => x.baseId === b.id));
+  return (
+    <div className="-mt-1 ml-4 flex flex-col gap-4 rounded-[22px] border-l-4 border-ink bg-white/80 p-4">
+      <div className="flex flex-col gap-2">
+        <h3 className="text-sm font-bold uppercase tracking-wide">Per quando</h3>
+        <div role="radiogroup" aria-label="Pranzo o cena" className="flex gap-2">
+          {(["pranzo", "cena"] as const).map((s) => {
+            const taken = takenSlots.includes(s);
+            return (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={slot === s}
+                disabled={taken}
+                onClick={() => onSlot(s)}
+                className={cn(
+                  "inline-flex min-h-11 flex-1 flex-col items-center justify-center rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-40",
+                  slot === s ? "border-ink bg-ink text-paper" : "border-ink/15 bg-white hover:bg-paper",
+                )}
+              >
+                {SLOT_LABEL[s]}
+                {taken && <span className="text-[11px] font-normal">già ordinato</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2 border-t border-ink/10 pt-3">
+        <h3 className="text-sm font-bold uppercase tracking-wide">Cosa c&apos;è nel piatto</h3>
+        {items.length === 0 && (
+          <p className="text-xs text-muted-foreground">Aggiungi una base alla volta e scegli i grammi.</p>
+        )}
+        <ul className="flex flex-col gap-2">
+          {items.map((x) => {
+            const b = bases.find((y) => y.id === x.baseId);
+            if (!b) return null;
+            return (
+              <li key={x.baseId} className="flex items-center gap-2 rounded-2xl bg-paper/70 px-3 py-2">
+                <span className="flex w-0 min-w-0 flex-1 flex-col">
+                  <span className="break-words text-sm font-semibold">{b.name}</span>
+                  <span className="text-xs text-muted-foreground">{categoryLabel(b.category)}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label={`Meno ${b.name}`}
+                    disabled={x.grams <= 10}
+                    onClick={() => setGramsOf(x.baseId, x.grams - 10)}
+                    className="inline-flex size-9 items-center justify-center rounded-full border border-ink/15 bg-white disabled:opacity-30"
+                  >
+                    <Minus className="size-4" aria-hidden />
+                  </button>
+                  <span className="num w-14 text-center text-sm font-semibold" aria-live="polite">
+                    {x.grams} g
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`Più ${b.name}`}
+                    disabled={x.grams >= 1000}
+                    onClick={() => setGramsOf(x.baseId, x.grams + 10)}
+                    className="inline-flex size-9 items-center justify-center rounded-full border border-ink/15 bg-white disabled:opacity-30"
+                  >
+                    <Plus className="size-4" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Togli ${b.name}`}
+                    onClick={() => onItems(items.filter((y) => y.baseId !== x.baseId))}
+                    className="ml-1 inline-flex size-8 items-center justify-center rounded-full text-ink/60 hover:bg-ink/5"
+                  >
+                    <X className="size-4" aria-hidden />
+                  </button>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        {items.length < 12 && free.length > 0 && (
+          <label className="flex items-center gap-2 rounded-2xl border border-dashed border-ink/25 px-3 py-2">
+            <Plus className="size-4 shrink-0" aria-hidden />
+            <span className="sr-only">Aggiungi una base</span>
+            <select
+              value=""
+              onChange={(e) => {
+                if (e.target.value) onItems([...items, { baseId: e.target.value, grams: 100 }]);
+              }}
+              className="w-0 min-w-0 flex-1 bg-transparent py-1.5 text-sm font-semibold outline-none"
+            >
+              <option value="">Aggiungi una base…</option>
+              {BASE_CATEGORIES.map((c) => {
+                const list = free.filter((b) => b.category === c.value);
+                return list.length > 0 ? (
+                  <optgroup key={c.value} label={categoryLabel(c.value)}>
+                    {list.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null;
+              })}
+            </select>
+          </label>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2 border-t border-ink/10 pt-3">
+        <label className="flex items-center gap-3 text-sm font-semibold">
+          <Checkbox checked={save} onCheckedChange={(v) => onSave(v === true)} />
+          Salvalo anche tra i miei piatti
+        </label>
+        {save && (
+          <input
+            value={name}
+            onChange={(e) => onName(e.target.value)}
+            maxLength={60}
+            placeholder="Nome del piatto, es. Pranzo veloce"
+            aria-label="Nome del piatto"
+            className="h-11 rounded-2xl border border-ink/15 bg-white px-3 text-sm outline-none focus-visible:border-ink"
+          />
+        )}
+        <p className="text-xs text-muted-foreground">
+          {save
+            ? "Lo ritrovi in I miei piatti per le prossime volte."
+            : "Vale solo per questo ordine: non finisce tra i tuoi piatti."}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 const SLOT_LABEL = { pranzo: "Pranzo", cena: "Cena" } as const;
 
 function Choice({
@@ -120,6 +285,8 @@ export function OrderForm({
   kitchenBases,
   allergies,
   intolerances,
+  bases,
+  takenSlots,
 }: {
   day: string;
   templates: TemplateView[];
@@ -127,6 +294,10 @@ export function OrderForm({
   kitchenBases: KitchenBaseView[];
   allergies: string[];
   intolerances: string[];
+  /** Basi che almeno un punto vendita ha: per il pasto libero */
+  bases: BaseView[];
+  /** Momenti (pranzo/cena) già ordinati in questo giorno */
+  takenSlots: Slot[];
 }) {
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [kitchenId, setKitchenId] = useState<string | null>(
@@ -137,12 +308,29 @@ export function OrderForm({
   // Grammi cambiati solo per questo ordine (id riga -> grammi); il piatto salvato non cambia
   const [grams, setGrams] = useState<Record<string, number>>({});
   const [editGrams, setEditGrams] = useState(false);
+  // Pasto libero: fuori dai piatti salvati, basi e grammi scelti adesso
+  const [freeSlot, setFreeSlot] = useState<Slot>(takenSlots.includes("pranzo") ? "cena" : "pranzo");
+  const [freeItems, setFreeItems] = useState<{ baseId: string; grams: number }[]>([]);
+  const [saveFree, setSaveFree] = useState(false);
+  const [freeName, setFreeName] = useState("");
   // "Dividi": ogni parte del pasto puo' venire da un punto vendita diverso
   const [split, setSplit] = useState(false);
   const [assign, setAssign] = useState<Record<string, string>>({});
   const [state, action, pending] = useActionState<FormState, FormData>(placeOrder, { error: null, ok: null });
 
-  const template = templates.find((t) => t.id === templateId) ?? null;
+  const freeTemplate: TemplateView = {
+    id: FREE,
+    name: "Pasto libero",
+    slot: freeSlot,
+    verified: false,
+    taken: takenSlots.includes(freeSlot),
+    items: freeItems.flatMap((f) => {
+      const b = bases.find((x) => x.id === f.baseId);
+      return b ? [{ id: b.id, baseId: b.id, name: b.name, grams: f.grams, category: b.category, group: null }] : [];
+    }),
+  };
+  const isFree = templateId === FREE;
+  const template = isFree ? freeTemplate : (templates.find((t) => t.id === templateId) ?? null);
   const planItems = template ? chosenItems(template, choices) : [];
   const items = planItems.map((i) => (grams[i.id] != null ? { ...i, grams: grams[i.id] } : i));
   const changedGrams = Object.fromEntries(
@@ -185,6 +373,19 @@ export function OrderForm({
       <input type="hidden" name="day" value={day} />
       <input type="hidden" name="template_id" value={templateId ?? ""} />
       <input type="hidden" name="grams" value={JSON.stringify(changedGrams)} />
+      {isFree && (
+        <>
+          <input type="hidden" name="free_slot" value={freeSlot} />
+          <input type="hidden" name="free_name" value={saveFree ? freeName : ""} />
+          <input
+            type="hidden"
+            name="free_items"
+            value={JSON.stringify(
+              parts.flatMap((p) => p.items.map((i) => ({ base_id: i.baseId, grams: i.grams, kitchen_id: p.k.id }))),
+            )}
+          />
+        </>
+      )}
       <input
         type="hidden"
         name="parts"
@@ -384,9 +585,68 @@ export function OrderForm({
             )}
           </Fragment>
         ))}
+
+        <Choice
+          selected={isFree}
+          onSelect={() => {
+            if (!isFree) {
+              setGrams({});
+              setEditGrams(false);
+            }
+            setTemplateId(FREE);
+            setChoices({});
+            setAck(false);
+          }}
+        >
+          <span className="flex items-center justify-between gap-3">
+            <span className="flex flex-col">
+              <span
+                className={cn(
+                  "mb-1 inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide",
+                  isFree ? "bg-ink text-lemon" : "border border-dashed border-ink/30 text-ink/60",
+                )}
+              >
+                {isFree ? "Scelto" : "Fuori piano · tocca per comporre"}
+              </span>
+              <span className="text-base font-semibold">Pasto libero</span>
+            </span>
+            {isFree && items.length > 0 ? (
+              <MealBlob items={items} size={40} />
+            ) : (
+              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-dashed border-ink/30">
+                <Plus className="size-4" aria-hidden />
+              </span>
+            )}
+          </span>
+          <span className="text-sm text-muted-foreground">
+            {isFree && items.length > 0
+              ? items.map((i) => `${i.name} ${i.grams} g`).join(" · ")
+              : "Scegli tu le basi e i grammi, solo per questa volta."}
+          </span>
+        </Choice>
+        {isFree && (
+          <FreeComposer
+            bases={bases}
+            items={freeItems}
+            slot={freeSlot}
+            takenSlots={takenSlots}
+            save={saveFree}
+            name={freeName}
+            onSlot={(s) => {
+              setFreeSlot(s);
+              setAck(false);
+            }}
+            onItems={(next) => {
+              setFreeItems(next);
+              setAck(false);
+            }}
+            onSave={setSaveFree}
+            onName={setFreeName}
+          />
+        )}
       </section>
 
-      {template && (
+      {template && items.length > 0 && (
       <section className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <h2 className="section-title">Dove lo ritiri</h2>

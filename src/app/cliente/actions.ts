@@ -60,10 +60,62 @@ const ORDER_ERRORS: [string, string][] = [
   ["Parti del pasto", "Le parti del pasto non sono valide: ricontrolla dove ritirare ogni base."],
   ["Grammi fuori misura", "I grammi devono stare tra la metà e il doppio di quelli del piano."],
   ["Grammi non validi", "Grammi non validi."],
+  ["Pasto libero non valido", "Il pasto libero non è valido: ricontrolla basi e grammi."],
   ["p_grams", "L'app va aggiornata: per ora ordina con i grammi del piano."],
 ];
 
+// Pasto libero: basi e grammi scelti al momento (SQL 0018, place_free_meal)
+async function placeFreeMeal(formData: FormData, day: string): Promise<FormState> {
+  const slot = text(formData, "free_slot");
+  if (slot !== "pranzo" && slot !== "cena") return { error: "Scegli pranzo o cena.", ok: null };
+  const name = text(formData, "free_name").trim().slice(0, 60);
+  let items: { base_id: string; grams: number; kitchen_id: string }[] = [];
+  try {
+    const raw: unknown = JSON.parse(text(formData, "free_items") || "[]");
+    if (Array.isArray(raw)) {
+      items = raw.map((r) => {
+        const x = r as { base_id?: unknown; grams?: unknown; kitchen_id?: unknown };
+        return { base_id: String(x.base_id ?? ""), grams: Number(x.grams), kitchen_id: String(x.kitchen_id ?? "") };
+      });
+    }
+  } catch {
+    items = [];
+  }
+  if (
+    items.length === 0 ||
+    items.length > 12 ||
+    !items.every((i) => UUID.test(i.base_id) && UUID.test(i.kitchen_id) && Number.isInteger(i.grams) && i.grams >= 1 && i.grams <= 1000)
+  ) {
+    return { error: "Aggiungi almeno una base e scegli dove ritirarla.", ok: null };
+  }
+
+  const { supabase } = await client();
+  const { error } = await supabase.rpc("place_free_meal", {
+    p_pickup: day,
+    p_slot: slot,
+    p_ack_unverified: formData.get("ack_unverified") === "on",
+    p_items: items,
+    p_save_name: name || null,
+  });
+  if (error) {
+    if (error.message.includes("place_free_meal")) {
+      return { error: "Il pasto libero non è ancora attivo: manca l'aggiornamento del database.", ok: null };
+    }
+    const known = ORDER_ERRORS.find(([key]) => error.message.includes(key));
+    return { error: known ? known[1] : "Ordine non riuscito. Riprova.", ok: null };
+  }
+
+  revalidatePath("/cliente");
+  if (name) revalidatePath("/cliente/piatti");
+  redirect(`/cliente?ordinato=${day}`);
+}
+
 export async function placeOrder(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (text(formData, "template_id") === "pasto-libero") {
+    const freeDay = text(formData, "day");
+    if (!DATE_RE.test(freeDay)) return { error: "Giorno non valido.", ok: null };
+    return placeFreeMeal(formData, freeDay);
+  }
   const templateId = uuid(formData, "template_id");
   const day = text(formData, "day");
   if (!DATE_RE.test(day)) return { error: "Giorno non valido.", ok: null };

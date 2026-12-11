@@ -112,3 +112,9 @@ Rivede in parte il passo 15: il caricamento del piano torna, ma lo fa **il clien
 - Se i grammi sono diversi dal piano, l'ordine **non** porta il bollino "Verificato dal nutrizionista". I punti restano.
 - La cucina vede e pesa i grammi ordinati. Il cliente (I miei ordini) e il nutrizionista (Ultimi pasti) vedono anche i grammi del piano, evidenziati quando sono diversi.
 - SQL: `supabase/migrations/0017_grammi_per_ordine.sql` (colonna `order_items.plan_grams`, nuova `place_meal` con `p_grams`, `patient_orders` con i grammi del piano).
+
+## Passo 18 · Pasto libero
+- In **Ordina**, dopo i piatti, c'è **Pasto libero**: il cliente sceglie pranzo o cena, aggiunge le basi che vuole (solo quelle che almeno un punto vendita ha) e i grammi (da 10 a 1000 g), poi sceglie dove ritirare come per gli altri pasti.
+- Di base vale solo per quell'ordine: non finisce tra i piatti. Con "Salvalo anche tra i miei piatti" e un nome, lo ritrova in I miei piatti.
+- Nessun bollino "Verificato": è un pasto scelto dal cliente.
+- SQL: `supabase/migrations/0018_pasto_libero.sql` (funzione `place_free_meal`: crea il piatto, ordina con `place_meal`, poi spegne il piatto se non va salvato; tutto o niente).
