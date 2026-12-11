@@ -362,3 +362,12 @@ export async function createMyDishesFromPlan(meals: ReviewedMeal[]): Promise<{ e
   const n = Number(data) || cleaned.meals.length;
   return { error: null, ok: `${n} ${n === 1 ? "piatto creato" : "piatti creati"}. Li trovi qui sotto.` };
 }
+
+// ── Gastronomia preferita (in cima quando si ordina "per gastronomia") ──
+
+export async function setFavoriteKitchen(kitchenId: string | null): Promise<{ ok: boolean }> {
+  if (kitchenId !== null && !UUID.test(kitchenId)) return { ok: false };
+  const { profile, supabase } = await client();
+  const { error } = await supabase.from("profiles").update({ favorite_kitchen_id: kitchenId }).eq("id", profile.id);
+  return { ok: !error };
+}

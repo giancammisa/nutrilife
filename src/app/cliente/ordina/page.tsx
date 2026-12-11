@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { RoleArea, Narrow } from "@/components/role-area";
 import { requireProfile } from "@/lib/auth";
@@ -47,8 +48,8 @@ export default async function OrdinaPage({ searchParams }: PageProps<"/cliente/o
       .eq("active", true)
       .order("meal_slot")
       .order("name"),
-    supabase.from("kitchens").select("id, name, address, fixed_fee_cents").eq("active", true).order("name"),
-    supabase.from("profiles").select("allergies, intolerances").eq("id", profile.id).single(),
+    supabase.from("kitchens").select("id, name, address, fixed_fee_cents, lat, lng").eq("active", true).order("name"),
+    supabase.from("profiles").select("allergies, intolerances, favorite_kitchen_id").eq("id", profile.id).single(),
     supabase
       .from("orders")
       .select("meal_slot")
@@ -76,6 +77,9 @@ export default async function OrdinaPage({ searchParams }: PageProps<"/cliente/o
   const allergies: string[] = me?.allergies ?? [];
   const intolerances: string[] = me?.intolerances ?? [];
   const takenSlots = new Set((dayOrders ?? []).map((o) => o.meal_slot as string));
+  // Ultimo modo usato per ordinare (per piatto / per gastronomia), ricordato dal telefono
+  const savedMode = (await cookies()).get("nd_ordina_modo")?.value;
+  const initialMode = savedMode === "gastronomia" ? "gastronomia" : "piatto";
   const catOrder = (c: string) => BASE_CATEGORIES.findIndex((x) => x.value === c);
 
   return (
@@ -118,7 +122,11 @@ export default async function OrdinaPage({ searchParams }: PageProps<"/cliente/o
               name: k.name,
               address: k.address,
               feeCents: k.fixed_fee_cents ?? 0,
+              lat: k.lat,
+              lng: k.lng,
             }))}
+            initialMode={initialMode}
+            favoriteKitchenId={me?.favorite_kitchen_id ?? null}
             kitchenBases={kitchenBases.map((kb) => ({
               kitchenId: kb.kitchen_id,
               baseId: kb.base_id,

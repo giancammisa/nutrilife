@@ -118,3 +118,10 @@ Rivede in parte il passo 15: il caricamento del piano torna, ma lo fa **il clien
 - Di base vale solo per quell'ordine: non finisce tra i piatti. Con "Salvalo anche tra i miei piatti" e un nome, lo ritrova in I miei piatti.
 - Nessun bollino "Verificato": è un pasto scelto dal cliente.
 - SQL: `supabase/migrations/0018_pasto_libero.sql` (funzione `place_free_meal`: crea il piatto, ordina con `place_meal`, poi spegne il piatto se non va salvato; tutto o niente).
+
+## Passo 19 — Ordinare "per gastronomia"
+- In Ordina c'è un interruttore: **Per piatto** (come prima) o **Per gastronomia** (prima dove ritiri, poi il pasto con quello che hanno lì). Il telefono ricorda l'ultimo modo usato.
+- Elenco gastronomie: la preferita (stellina, salvata nel profilo) in cima, poi la più vicina. Per ogni gastronomia: quanti dei tuoi piatti ha completi.
+- Distanza: il telefono chiede la posizione solo se tocchi "Usa la mia posizione"; il calcolo avviene sul telefono, la posizione non arriva al server.
+- Le alternative che lì non ci sono restano visibili ma grigie, con "solo in …".
+- SQL `0019_scelta_per_gastronomia.sql`: posizione delle gastronomie (l'admin la incolla da Google Maps) e gastronomia preferita del cliente.

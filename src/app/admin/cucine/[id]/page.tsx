@@ -30,7 +30,7 @@ export default async function CucinaPage({ params }: PageProps<"/admin/cucine/[i
 
   const [{ data: kitchen }, { data: kitchenBases }, { data: catalog }, { data: members }, { data: kitchenUsers }] =
     await Promise.all([
-      supabase.from("kitchens").select("id, name, address, phone, active, fixed_fee_cents").eq("id", id).maybeSingle(),
+      supabase.from("kitchens").select("id, name, address, phone, active, fixed_fee_cents, lat, lng").eq("id", id).maybeSingle(),
       supabase
         .from("kitchen_bases")
         .select("id, allergens, allergens_declared, available, price_per_kg_cents, bases(id, name, category)")
@@ -187,6 +187,21 @@ export default async function CucinaPage({ params }: PageProps<"/admin/cucine/[i
               <div className="flex flex-col gap-2">
                 <Label htmlFor="address">Indirizzo</Label>
                 <Input id="address" name="address" maxLength={200} defaultValue={kitchen.address ?? ""} />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="position">Posizione sulla mappa</Label>
+                <Input
+                  id="position"
+                  name="position"
+                  inputMode="decimal"
+                  maxLength={60}
+                  placeholder="40.8279, 16.5530"
+                  defaultValue={kitchen.lat != null && kitchen.lng != null ? `${kitchen.lat}, ${kitchen.lng}` : ""}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Su Google Maps tieni premuto sul negozio e copia i due numeri che compaiono. Serve a mostrare ai
+                  clienti quanto è lontana.
+                </p>
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="phone">Telefono</Label>

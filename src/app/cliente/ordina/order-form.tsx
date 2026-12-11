@@ -1,7 +1,7 @@
 "use client";
 
-import { Fragment, useActionState, useState } from "react";
-import { placeOrder } from "../actions";
+import { Fragment, useActionState, useEffect, useState, useTransition } from "react";
+import { placeOrder, setFavoriteKitchen } from "../actions";
 import type { FormState } from "@/lib/form";
 import { allergenName } from "@/lib/allergens";
 import { formatEuro, mealPriceCents } from "@/lib/pricing";
@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { MealBlob } from "@/components/brand";
 import { CheckedBadge } from "@/components/checked-badge";
-import { ArrowLeftRight, Check, Minus, Pencil, Plus, X } from "lucide-react";
+import { ArrowLeftRight, Check, LocateFixed, Minus, Pencil, Plus, Star, Store, UtensilsCrossed, X } from "lucide-react";
 import { BASE_CATEGORIES, categoryLabel } from "@/lib/allergens";
 
 type Item = { id: string; baseId: string; name: string; grams: number; category: string; group: number | null };
@@ -25,7 +25,35 @@ type TemplateView = {
   items: Item[];
 };
 
-type KitchenView = { id: string; name: string; address: string | null; feeCents: number };
+type KitchenView = {
+  id: string;
+  name: string;
+  address: string | null;
+  feeCents: number;
+  lat: number | null;
+  lng: number | null;
+};
+type Mode = "piatto" | "gastronomia";
+type Point = { lat: number; lng: number };
+
+// Distanza in linea d'aria (metri) tra due punti
+function distanceM(a: Point, b: Point) {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+
+// Il telefono ricorda l'ultimo modo usato (cookie tecnico, nessun dato personale)
+function rememberMode(m: Mode) {
+  document.cookie = `nd_ordina_modo=${m}; path=/; max-age=31536000; samesite=lax`;
+}
+
+function formatDistance(m: number) {
+  if (m < 1000) return `a ${Math.max(50, Math.round(m / 50) * 50)} m`;
+  return `a ${(m / 1000).toLocaleString("it-IT", { maximumFractionDigits: 1 })} km`;
+}
 type KitchenBaseView = {
   kitchenId: string;
   baseId: string;
@@ -303,6 +331,8 @@ export function OrderForm({
   intolerances,
   bases,
   takenSlots,
+  initialMode,
+  favoriteKitchenId,
 }: {
   day: string;
   templates: TemplateView[];
@@ -314,7 +344,22 @@ export function OrderForm({
   bases: BaseView[];
   /** Momenti (pranzo/cena) già ordinati in questo giorno */
   takenSlots: Slot[];
+  /** Ultimo modo usato: scegliere prima il piatto o prima la gastronomia */
+  initialMode: Mode;
+  favoriteKitchenId: string | null;
 }) {
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [favorite, setFavorite] = useState<string | null>(
+    kitchens.some((k) => k.id === favoriteKitchenId) ? favoriteKitchenId : null,
+  );
+  // Per gastronomia: dove ritira (si parte dalla preferita, se c'è)
+  const [shop, setShop] = useState<string | null>(favorite ?? (kitchens.length === 1 ? kitchens[0].id : null));
+  // Posizione del cliente: resta solo nel telefono, serve a calcolare la distanza
+  const [here, setHere] = useState<Point | null>(null);
+  const [locating, setLocating] = useState<"idle" | "wait" | "no">("idle");
+  const [, startFav] = useTransition();
+  const shopMode = mode === "gastronomia";
+  const hasCoords = kitchens.some((k) => k.lat != null && k.lng != null);
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [kitchenId, setKitchenId] = useState<string | null>(
     kitchens.length === 1 ? kitchens[0].id : null,
@@ -334,6 +379,97 @@ export function OrderForm({
   const [assign, setAssign] = useState<Record<string, string>>({});
   const [state, action, pending] = useActionState<FormState, FormData>(placeOrder, { error: null, ok: null });
 
+  const locate = () => {
+    if (!("geolocation" in navigator)) return setLocating("no");
+    setLocating("wait");
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setHere({ lat: p.coords.latitude, lng: p.coords.longitude });
+        setLocating("idle");
+      },
+      () => setLocating("no"),
+      { maximumAge: 600000, timeout: 10000 },
+    );
+  };
+  // Se il permesso è già stato dato, la distanza compare da sola
+  useEffect(() => {
+    if (!hasCoords || !navigator.permissions) return;
+    navigator.permissions
+      .query({ name: "geolocation" })
+      .then((r) => {
+        if (r.state === "granted") locate();
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const has = (kid: string, baseId: string) =>
+    kitchenBases.some((kb) => kb.kitchenId === kid && kb.baseId === baseId && kb.available && kb.priceCents);
+  const distanceOf = (k: KitchenView) =>
+    here && k.lat != null && k.lng != null ? distanceM(here, { lat: k.lat, lng: k.lng }) : null;
+  // Per gastronomia: per ogni gruppo si propone la prima alternativa che quel punto ha
+  const effChoices = (t: TemplateView, base: Record<number, string>): Record<number, string> => {
+    if (!shopMode || !shop) return base;
+    const out: Record<number, string> = { ...base };
+    for (const i of t.items) {
+      const g = i.group;
+      if (g == null) continue;
+      const cur = out[g] ? t.items.find((x) => x.id === out[g]) : null;
+      if (cur && has(shop, cur.baseId)) continue;
+      const alt = t.items.find((x) => x.group === g && has(shop, x.baseId));
+      if (alt) out[g] = alt.id;
+    }
+    return out;
+  };
+  // Cosa manca a un pasto in un punto vendita (per un gruppo basta un'alternativa)
+  const missingAt = (t: TemplateView, kid: string): string[] => {
+    const out: string[] = [];
+    const seen = new Set<number>();
+    for (const i of t.items) {
+      if (i.group == null) {
+        if (!has(kid, i.baseId)) out.push(i.name);
+      } else if (!seen.has(i.group)) {
+        seen.add(i.group);
+        const alts = t.items.filter((x) => x.group === i.group);
+        if (!alts.some((a) => has(kid, a.baseId))) out.push(alts.map((a) => a.name).join(" o "));
+      }
+    }
+    return out;
+  };
+  const shopKitchen = shopMode ? (kitchens.find((k) => k.id === shop) ?? null) : null;
+  const toggleFavorite = (kid: string) => {
+    const before = favorite;
+    const next = favorite === kid ? null : kid;
+    setFavorite(next);
+    startFav(async () => {
+      const res = await setFavoriteKitchen(next);
+      if (!res.ok) setFavorite(before);
+    });
+  };
+  const chooseMode = (m: Mode) => {
+    if (m === mode) return;
+    rememberMode(m);
+    setMode(m);
+    setTemplateId(null);
+    setChoices({});
+    setSplit(false);
+    setAck(false);
+  };
+  // Elenco dei punti vendita "per gastronomia": preferita, poi la più vicina, poi per nome
+  const shopList = kitchens
+    .map((k) => ({
+      k,
+      d: distanceOf(k),
+      meals: templates.filter((t) => !t.taken && missingAt(t, k.id).length === 0).length,
+    }))
+    .sort(
+      (a, b) =>
+        Number(b.k.id === favorite) - Number(a.k.id === favorite) ||
+        (a.d ?? Infinity) - (b.d ?? Infinity) ||
+        a.k.name.localeCompare(b.k.name, "it"),
+    );
+  const freeBases = shopMode && shop ? bases.filter((b) => has(shop, b.id)) : bases;
+
   const freeTemplate: TemplateView = {
     id: FREE,
     name: "Pasto libero",
@@ -347,7 +483,7 @@ export function OrderForm({
   };
   const isFree = templateId === FREE;
   const template = isFree ? freeTemplate : (templates.find((t) => t.id === templateId) ?? null);
-  const planItems = template ? chosenItems(template, choices) : [];
+  const planItems = template ? chosenItems(template, effChoices(template, choices)) : [];
   const items = planItems.map((i) => (grams[i.id] != null ? { ...i, grams: grams[i.id] } : i));
   const changedGrams = Object.fromEntries(
     planItems.filter((i) => grams[i.id] != null && grams[i.id] !== i.grams).map((i) => [i.id, grams[i.id]]),
@@ -358,8 +494,7 @@ export function OrderForm({
     setGrams((g) => ({ ...g, [id]: Math.min(max, Math.max(min, value)) }));
   };
   const optionAt = (k: KitchenView) => optionFor(items, k, kitchenBases, allergies, intolerances);
-  const canSupply = (i: Item, k: KitchenView) =>
-    kitchenBases.some((kb) => kb.kitchenId === k.id && kb.baseId === i.baseId && kb.available && kb.priceCents);
+  const canSupply = (i: Item, k: KitchenView) => has(k.id, i.baseId);
   // Chi prepara ogni riga: il punto vendita unico, oppure quello scelto riga per riga
   // Punti vendita dal più conveniente; se quello scelto non ha tutto, si propone il più conveniente
   const ranked = kitchens
@@ -373,9 +508,12 @@ export function OrderForm({
     );
   const offering = ranked.filter((r) => r.o.available);
   const cheapestId = offering[0]?.k.id ?? null;
-  const chosenKitchen =
-    kitchenId && offering.some((r) => r.k.id === kitchenId) ? kitchenId : cheapestId;
-  const supplier = (i: Item): string | null => (split ? (assign[i.id] ?? null) : chosenKitchen);
+  const chosenKitchen = shopMode
+    ? shop
+    : kitchenId && offering.some((r) => r.k.id === kitchenId)
+      ? kitchenId
+      : cheapestId;
+  const supplier = (i: Item): string | null => (split && !shopMode ? (assign[i.id] ?? null) : chosenKitchen);
   const parts = kitchens
     .map((k) => ({ k, items: items.filter((i) => supplier(i) === k.id) }))
     .filter((p) => p.items.length > 0)
@@ -422,6 +560,135 @@ export function OrderForm({
         value={JSON.stringify(parts.map((p) => ({ kitchen_id: p.k.id, items: p.items.map((i) => i.id) })))}
       />
 
+      <div className="flex flex-col gap-2">
+        <div
+          role="radiogroup"
+          aria-label="Come vuoi ordinare"
+          className="grid grid-cols-2 gap-1 rounded-full border border-ink/15 bg-white/70 p-1"
+        >
+          {(
+            [
+              ["piatto", "Per piatto", UtensilsCrossed],
+              ["gastronomia", "Per gastronomia", Store],
+            ] as const
+          ).map(([m, label, Icon]) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={mode === m}
+              onClick={() => chooseMode(m)}
+              className={cn(
+                "inline-flex h-11 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors",
+                mode === m ? "bg-ink text-paper" : "text-ink/70 hover:bg-white",
+              )}
+            >
+              <Icon className="size-4" aria-hidden />
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="px-1 text-xs text-muted-foreground">
+          {shopMode
+            ? "Prima scegli dove ritirare, poi il pasto con quello che hanno lì."
+            : "Prima scegli il pasto, poi dove ritirarlo al prezzo migliore."}
+        </p>
+      </div>
+
+      {shopMode && (
+        <section className="flex flex-col gap-2" role="radiogroup" aria-label="Gastronomia">
+          {shopKitchen ? (
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="section-title">Ritiri da</h2>
+              {kitchens.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShop(null);
+                    setTemplateId(null);
+                    setChoices({});
+                    setFreeItems([]);
+                    setAck(false);
+                  }}
+                  className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-ink/15 bg-white/70 px-4 text-sm font-semibold transition-colors hover:bg-white"
+                >
+                  <ArrowLeftRight className="size-4" aria-hidden />
+                  Cambia
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1">
+              <h2 className="section-title">Dove ritiri</h2>
+              {hasCoords && !here && (
+                <div className="flex flex-col items-start gap-1">
+                  <button
+                    type="button"
+                    onClick={locate}
+                    disabled={locating === "wait"}
+                    className="inline-flex h-10 items-center gap-2 rounded-full border border-ink/15 bg-white/70 px-4 text-sm font-semibold transition-colors hover:bg-white disabled:opacity-50"
+                  >
+                    <LocateFixed className="size-4" aria-hidden />
+                    {locating === "wait" ? "Cerco…" : "Usa la mia posizione"}
+                  </button>
+                  <p className="text-xs text-muted-foreground">
+                    {locating === "no"
+                      ? "Posizione non disponibile: le trovi in ordine di nome."
+                      : "Serve solo a mostrarti la distanza: la posizione resta sul telefono."}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+          {shopList.map(({ k, d, meals }) =>
+            shop && shop !== k.id ? null : (
+              <div key={k.id} className="relative">
+                <Choice
+                  selected={shop === k.id}
+                  onSelect={() => {
+                    setShop(k.id);
+                    setTemplateId(null);
+                    setChoices({});
+                    setFreeItems((f) => f.filter((x) => has(k.id, x.baseId)));
+                    setAck(false);
+                  }}
+                >
+                  <span className="flex flex-col pr-12">
+                    {k.id === favorite && (
+                      <span className="mb-1 inline-flex w-fit items-center rounded-full bg-rose px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink">
+                        La tua preferita
+                      </span>
+                    )}
+                    <span className="text-base font-semibold">{k.name}</span>
+                    {k.address && <span className="text-sm text-muted-foreground">{k.address}</span>}
+                  </span>
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                    {d != null && <span className="font-semibold">{formatDistance(d)}</span>}
+                    {templates.length > 0 && (
+                      <span className="text-muted-foreground">
+                        {meals === 0
+                          ? "Nessuno dei tuoi piatti completo"
+                          : `${meals} ${meals === 1 ? "piatto" : "piatti"} su ${templates.filter((t) => !t.taken).length} completi`}
+                      </span>
+                    )}
+                  </span>
+                </Choice>
+                <button
+                  type="button"
+                  aria-pressed={favorite === k.id}
+                  aria-label={favorite === k.id ? `Togli ${k.name} dalle preferite` : `Segna ${k.name} come preferita`}
+                  onClick={() => toggleFavorite(k.id)}
+                  className="absolute right-2 top-2 inline-flex size-11 items-center justify-center rounded-full hover:bg-ink/5"
+                >
+                  <Star className={cn("size-5", favorite === k.id ? "fill-ink text-ink" : "text-ink/40")} aria-hidden />
+                </button>
+              </div>
+            ),
+          )}
+        </section>
+      )}
+
+      {(!shopMode || shop) && (
       <section className="flex flex-col gap-2" role="radiogroup" aria-label="Pasto tipo">
         <div className="flex flex-col gap-1">
           {template ? (
@@ -449,11 +716,19 @@ export function OrderForm({
             </>
           )}
         </div>
-        {templates.map((t) => (templateId && templateId !== t.id ? null : (
+        {templates.map((t) => {
+          if (templateId && templateId !== t.id) return null;
+          const missing = shopKitchen ? missingAt(t, shopKitchen.id) : [];
+          const preview = t.id === templateId ? items : chosenItems(t, effChoices(t, {}));
+          const priceHere =
+            shopKitchen && missing.length === 0
+              ? optionFor(preview, shopKitchen, kitchenBases, allergies, intolerances).priceCents
+              : null;
+          return (
           <Fragment key={t.id}>
             <Choice
               selected={templateId === t.id}
-              disabled={t.taken}
+              disabled={t.taken || missing.length > 0}
               onSelect={() => {
                 if (t.id !== templateId) {
                   setGrams({});
@@ -466,7 +741,7 @@ export function OrderForm({
             >
               <span className="flex items-center justify-between gap-3">
                 <span className="flex flex-col">
-                  {!t.taken && (
+                  {!t.taken && missing.length === 0 && (
                     <span
                       className={cn(
                         "mb-1 inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide",
@@ -479,15 +754,18 @@ export function OrderForm({
                   <span className="text-base font-semibold">{t.name}</span>
                   <span className="text-xs font-semibold uppercase text-muted-foreground">
                     {SLOT_LABEL[t.slot]}
+                    {priceHere != null && ` · ${formatEuro(priceHere)} qui`}
                   </span>
                   {t.verified && <CheckedBadge className="mt-1" />}
                 </span>
-                <MealBlob items={t.id === templateId ? items : chosenItems(t, {})} size={40} />
+                <MealBlob items={preview} size={40} />
               </span>
               <span className="text-sm text-muted-foreground">
                 {t.taken
                   ? `Hai già ordinato il ${SLOT_LABEL[t.slot].toLowerCase()} di questo giorno`
-                  : (t.id === templateId ? items : chosenItems(t, {})).map((i) => `${i.name} ${i.grams} g`).join(" · ")}
+                  : missing.length > 0
+                    ? `Qui manca: ${missing.join(", ")}`
+                    : preview.map((i) => `${i.name} ${i.grams} g`).join(" · ")}
               </span>
             </Choice>
             {t.id === templateId && !t.taken && (
@@ -500,7 +778,7 @@ export function OrderForm({
                 )}
                 {groups.map((alts) => {
                   const g = alts[0].group as number;
-                  const current = choices[g] ?? alts[0].id;
+                  const current = effChoices(t, choices)[g] ?? alts[0].id;
                   const cat = groupCategory(alts);
                   const tint = TINT[cat] ?? TINT.altro;
                   return (
@@ -515,12 +793,17 @@ export function OrderForm({
                       <div role="radiogroup" aria-label={`Scelta: ${categoryLabel(cat)}`} className="flex flex-wrap gap-2">
                         {alts.map((i) => {
                           const on = current === i.id;
+                          const elsewhere =
+                            shopKitchen && !has(shopKitchen.id, i.baseId)
+                              ? kitchens.filter((k) => has(k.id, i.baseId)).map((k) => k.name)
+                              : null;
                           return (
                             <button
                               key={i.id}
                               type="button"
                               role="radio"
                               aria-checked={on}
+                              disabled={elsewhere != null}
                               onClick={() => {
                                 setChoices((c) => ({ ...c, [g]: i.id }));
                                 setAck(false);
@@ -528,13 +811,25 @@ export function OrderForm({
                               className={cn(
                                 "inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold transition-colors",
                                 on ? cn("border-ink text-ink", tint.dot) : "border-transparent bg-white/85 hover:bg-white",
+                                elsewhere && "flex-col items-start justify-center gap-0 border-dashed text-left border-ink/20 bg-white/40 py-1.5 text-ink/45 hover:bg-white/40",
                               )}
                             >
-                              {on && <Check className="size-4" aria-hidden />}
-                              {i.name}
-                              <span className={cn("num text-xs", on ? "text-ink/70" : "text-muted-foreground")}>
-                                {i.grams} g
+                              <span className="inline-flex items-center gap-2">
+                                {on && <Check className="size-4" aria-hidden />}
+                                {i.name}
+                                <span className={cn("num text-xs", on ? "text-ink/70" : "text-muted-foreground")}>
+                                  {i.grams} g
+                                </span>
                               </span>
+                              {elsewhere && (
+                                <span className="text-[11px] font-normal">
+                                  {elsewhere.length === 0
+                                    ? "non disponibile"
+                                    : elsewhere.length <= 2
+                                      ? `solo in ${elsewhere.join(" e ")}`
+                                      : `solo in ${elsewhere[0]} e altri ${elsewhere.length - 1}`}
+                                </span>
+                              )}
                             </button>
                           );
                         })}
@@ -647,7 +942,8 @@ export function OrderForm({
               </div>
             )}
           </Fragment>
-        )))}
+          );
+        })}
 
         {(!templateId || isFree) && (
         <Choice
@@ -691,7 +987,7 @@ export function OrderForm({
         )}
         {isFree && (
           <FreeComposer
-            bases={bases}
+            bases={freeBases}
             items={freeItems}
             slot={freeSlot}
             takenSlots={takenSlots}
@@ -710,8 +1006,9 @@ export function OrderForm({
           />
         )}
       </section>
+      )}
 
-      {template && items.length > 0 && (
+      {!shopMode && template && items.length > 0 && (
       <section className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <h2 className="section-title">Dove lo ritiri</h2>
