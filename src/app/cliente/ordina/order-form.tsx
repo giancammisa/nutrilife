@@ -84,6 +84,22 @@ function gramLimits(plan: number) {
 
 const FREE = "pasto-libero";
 
+// Colori delle macro-categorie (come nella revisione del piano)
+const TINT: Record<string, { dot: string; bg: string }> = {
+  proteina: { dot: "bg-rose", bg: "bg-rose/20" },
+  carboidrato: { dot: "bg-lemon", bg: "bg-lemon/30" },
+  verdura: { dot: "bg-sage", bg: "bg-sage/25" },
+  frutta: { dot: "bg-peach", bg: "bg-peach/30" },
+  altro: { dot: "bg-sky", bg: "bg-sky/40" },
+};
+
+// Categoria di un gruppo di alternative: la più frequente tra le sue basi
+function groupCategory(alts: Item[]): string {
+  const n = new Map<string, number>();
+  for (const i of alts) n.set(i.category, (n.get(i.category) ?? 0) + 1);
+  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "altro";
+}
+
 type Slot = "pranzo" | "cena";
 type BaseView = { id: string; name: string; category: string };
 
@@ -485,29 +501,44 @@ export function OrderForm({
                 {groups.map((alts) => {
                   const g = alts[0].group as number;
                   const current = choices[g] ?? alts[0].id;
+                  const cat = groupCategory(alts);
+                  const tint = TINT[cat] ?? TINT.altro;
                   return (
-                    <div key={g} role="radiogroup" aria-label={`Scelta ${g}`} className="flex flex-wrap gap-2">
-                      {alts.map((i) => (
-                        <button
-                          key={i.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={current === i.id}
-                          onClick={() => {
-                            setChoices((c) => ({ ...c, [g]: i.id }));
-                            setAck(false);
-                          }}
-                          className={cn(
-                            "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors",
-                            current === i.id ? "border-ink bg-ink text-paper" : "border-ink/15 bg-white hover:bg-paper",
-                          )}
-                        >
-                          {i.name}
-                          <span className={cn("num text-xs", current === i.id ? "text-lemon" : "text-muted-foreground")}>
-                            {i.grams} g
-                          </span>
-                        </button>
-                      ))}
+                    <div key={g} className={cn("flex flex-col gap-2 rounded-2xl p-3", tint.bg)}>
+                      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide">
+                        <span className={cn("size-3 rounded-full border border-ink", tint.dot)} aria-hidden />
+                        {categoryLabel(cat)}
+                        <span className="font-normal normal-case tracking-normal text-muted-foreground">
+                          · scegline una
+                        </span>
+                      </p>
+                      <div role="radiogroup" aria-label={`Scelta: ${categoryLabel(cat)}`} className="flex flex-wrap gap-2">
+                        {alts.map((i) => {
+                          const on = current === i.id;
+                          return (
+                            <button
+                              key={i.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={on}
+                              onClick={() => {
+                                setChoices((c) => ({ ...c, [g]: i.id }));
+                                setAck(false);
+                              }}
+                              className={cn(
+                                "inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold transition-colors",
+                                on ? cn("border-ink text-ink", tint.dot) : "border-transparent bg-white/85 hover:bg-white",
+                              )}
+                            >
+                              {on && <Check className="size-4" aria-hidden />}
+                              {i.name}
+                              <span className={cn("num text-xs", on ? "text-ink/70" : "text-muted-foreground")}>
+                                {i.grams} g
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   );
                 })}
