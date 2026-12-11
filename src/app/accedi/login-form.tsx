@@ -34,13 +34,19 @@ function sendErrorMessage(code: string | undefined, message: string): string {
   }
 }
 
-export function LoginForm({ initialError }: { initialError?: string | null }) {
+export function LoginForm({
+  initialError,
+  captchaSiteKey = "",
+}: {
+  initialError?: string | null;
+  captchaSiteKey?: string;
+}) {
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
-  const { boxRef, getToken } = useTurnstile();
+  const { boxRef, getToken } = useTurnstile(captchaSiteKey);
 
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();
