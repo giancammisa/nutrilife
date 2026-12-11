@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { MealBlob } from "@/components/brand";
 import { CheckedBadge } from "@/components/checked-badge";
-import { Check, Minus, Pencil, Plus, X } from "lucide-react";
+import { ArrowLeftRight, Check, Minus, Pencil, Plus, X } from "lucide-react";
 import { BASE_CATEGORIES, categoryLabel } from "@/lib/allergens";
 
 type Item = { id: string; baseId: string; name: string; grams: number; category: string; group: number | null };
@@ -345,7 +345,21 @@ export function OrderForm({
   const canSupply = (i: Item, k: KitchenView) =>
     kitchenBases.some((kb) => kb.kitchenId === k.id && kb.baseId === i.baseId && kb.available && kb.priceCents);
   // Chi prepara ogni riga: il punto vendita unico, oppure quello scelto riga per riga
-  const supplier = (i: Item): string | null => (split ? (assign[i.id] ?? null) : kitchenId);
+  // Punti vendita dal più conveniente; se quello scelto non ha tutto, si propone il più conveniente
+  const ranked = kitchens
+    .map((k) => ({ k, o: optionAt(k) }))
+    .sort((a, b) =>
+      a.o.available === b.o.available
+        ? (a.o.priceCents ?? 0) - (b.o.priceCents ?? 0)
+        : a.o.available
+          ? -1
+          : 1,
+    );
+  const offering = ranked.filter((r) => r.o.available);
+  const cheapestId = offering[0]?.k.id ?? null;
+  const chosenKitchen =
+    kitchenId && offering.some((r) => r.k.id === kitchenId) ? kitchenId : cheapestId;
+  const supplier = (i: Item): string | null => (split ? (assign[i.id] ?? null) : chosenKitchen);
   const parts = kitchens
     .map((k) => ({ k, items: items.filter((i) => supplier(i) === k.id) }))
     .filter((p) => p.items.length > 0)
@@ -394,14 +408,32 @@ export function OrderForm({
 
       <section className="flex flex-col gap-2" role="radiogroup" aria-label="Pasto tipo">
         <div className="flex flex-col gap-1">
-          <h2 className="section-title">Quale pasto</h2>
-          <p className="text-sm text-muted-foreground">
-            {template
-              ? "Sotto il pasto scelto puoi decidere le basi e i grammi."
-              : "Questi sono i pasti del tuo piano: sono solo proposte. Tocca quello che vuoi e si apre la scelta. Niente è ordinato finché non premi Conferma ordine."}
-          </p>
+          {template ? (
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="section-title">Il tuo pasto</h2>
+              <button
+                type="button"
+                onClick={() => {
+                  setTemplateId(null);
+                  setAck(false);
+                }}
+                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-ink/15 bg-white/70 px-4 text-sm font-semibold transition-colors hover:bg-white"
+              >
+                <ArrowLeftRight className="size-4" aria-hidden />
+                Cambia pasto
+              </button>
+            </div>
+          ) : (
+            <>
+              <h2 className="section-title">Quale pasto</h2>
+              <p className="text-sm text-muted-foreground">
+                Sono proposte dai tuoi piatti: tocca quello che vuoi. Niente è ordinato finché non premi Conferma
+                ordine.
+              </p>
+            </>
+          )}
         </div>
-        {templates.map((t) => (
+        {templates.map((t) => (templateId && templateId !== t.id ? null : (
           <Fragment key={t.id}>
             <Choice
               selected={templateId === t.id}
@@ -584,8 +616,9 @@ export function OrderForm({
               </div>
             )}
           </Fragment>
-        ))}
+        )))}
 
+        {(!templateId || isFree) && (
         <Choice
           selected={isFree}
           onSelect={() => {
@@ -624,6 +657,7 @@ export function OrderForm({
               : "Scegli tu le basi e i grammi, solo per questa volta."}
           </span>
         </Choice>
+        )}
         {isFree && (
           <FreeComposer
             bases={bases}
@@ -660,7 +694,7 @@ export function OrderForm({
                   // si parte dal punto vendita gia' scelto, dove puo' fornire la base
                   const first: Record<string, string> = {};
                   for (const i of items) {
-                    const cur = kitchens.find((k) => k.id === kitchenId);
+                    const cur = kitchens.find((k) => k.id === chosenKitchen);
                     const k = cur && canSupply(i, cur) ? cur : kitchens.find((x) => canSupply(i, x));
                     if (k) first[i.id] = k.id;
                   }
@@ -680,28 +714,38 @@ export function OrderForm({
 
         {!split && (
           <div className="flex flex-col gap-2" role="radiogroup" aria-label="Punto di ritiro">
-            {kitchens.map((k) => {
-              const o = template ? optionAt(k) : null;
-              return (
-                <Choice
-                  key={k.id}
-                  selected={kitchenId === k.id}
-                  disabled={!o?.available}
-                  onSelect={() => {
-                    setKitchenId(k.id);
-                    setAck(false);
-                  }}
-                >
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="font-medium">{k.name}</span>
-                    <span className="text-base font-semibold">
-                      {o?.available && o.priceCents != null ? formatEuro(o.priceCents) : "non ha tutto"}
-                    </span>
+            {offering.map(({ k, o }) => (
+              <Choice
+                key={k.id}
+                selected={chosenKitchen === k.id}
+                onSelect={() => {
+                  setKitchenId(k.id);
+                  setAck(false);
+                }}
+              >
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="font-medium">{k.name}</span>
+                  <span className="text-base font-semibold">
+                    {o.priceCents != null ? formatEuro(o.priceCents) : ""}
                   </span>
-                  {k.address && <span className="text-sm text-muted-foreground">{k.address}</span>}
-                </Choice>
-              );
-            })}
+                </span>
+                {(k.address || (k.id === cheapestId && offering.length > 1)) && (
+                  <span className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+                    <span>{k.address}</span>
+                    {k.id === cheapestId && offering.length > 1 && (
+                      <span className="rounded-full bg-sage px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink">
+                        Il più conveniente
+                      </span>
+                    )}
+                  </span>
+                )}
+              </Choice>
+            ))}
+            {offering.length > 0 && offering.length < kitchens.length && (
+              <p className="px-1 text-xs text-muted-foreground">
+                Non hanno tutto il pasto: {ranked.filter((r) => !r.o.available).map((r) => r.k.name).join(", ")}.
+              </p>
+            )}
             {kitchens.length > 1 && template && !kitchens.some((k) => optionAt(k).available) && (
               <p className="rounded-[20px] bg-warning/10 p-3 text-sm">
                 Nessun punto vendita ha tutto il pasto: usa &quot;Dividi tra più punti&quot; e scegli dove prendere
