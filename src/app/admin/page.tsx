@@ -18,6 +18,7 @@ export default async function AdminPage() {
 
   const sections = [
     { href: "/admin/cucine", title: "Gastronomie", detail: `${kitchens ?? 0} in elenco` },
+    { href: "/cucina", title: "Dashboard delle cucine", detail: "Ordini, produzione ed etichette di ogni gastronomia" },
     { href: "/admin/basi", title: "Catalogo basi", detail: `${bases ?? 0} basi` },
     { href: "/admin/utenti", title: "Utenti", detail: `${users ?? 0} registrati` },
     { href: "/admin/impostazioni", title: "Impostazioni", detail: "Orario limite, modalità prova" },
