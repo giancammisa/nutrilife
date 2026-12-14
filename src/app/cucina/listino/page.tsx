@@ -4,11 +4,11 @@ import { RoleArea, Columns, Col } from "@/components/role-area";
 import { ActionForm } from "@/components/action-form";
 import { BasePicker } from "@/components/base-picker";
 import { AllergenBadges } from "@/components/allergen-badges";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BASE_CATEGORIES, categoryLabel } from "@/lib/allergens";
 import { getKitchenContext } from "@/lib/kitchen";
+import { KitchenPicker } from "@/components/kitchen-picker";
 import { formatEuro } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
 import { addBase, setFee } from "./actions";
@@ -61,15 +61,7 @@ export default async function ListinoPage({ searchParams }: PageProps<"/cucina/l
   return (
     <RoleArea profile={profile} title="Listino" back={{ href: `/cucina${q}`, label: "Ordini" }}>
       <div className="flex flex-col gap-3">
-        {kitchens.length > 1 && (
-          <div className="flex flex-wrap gap-2">
-            {kitchens.map((x) => (
-              <Button key={x.id} asChild size="sm" variant={x.id === kitchen.id ? "default" : "outline"} className="rounded-full">
-                <Link href={`/cucina/listino?cucina=${x.id}`}>{x.name}</Link>
-              </Button>
-            ))}
-          </div>
-        )}
+        <KitchenPicker role={profile.role} kitchens={kitchens} current={kitchen} action="/cucina/listino" />
         <p className="text-sm text-muted-foreground">
           {kitchen.name} · prezzi al kg delle basi cotte. Il cliente vede solo il prezzo del pasto.
         </p>

@@ -9,6 +9,7 @@ import { addDays, formatDay } from "@/lib/dates";
 import { getKitchenContext, getKitchenOrders, type KitchenOrder } from "@/lib/kitchen";
 import { formatEuro } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
+import { KitchenPicker } from "@/components/kitchen-picker";
 import { setOrderStatus } from "./actions";
 
 export const metadata = { title: "Cucina · Nutridot" };
@@ -47,7 +48,9 @@ export default async function CucinaPage({ searchParams }: PageProps<"/cucina">)
     return (
       <RoleArea profile={ctx.profile} title="Cucina">
         <p className="rounded-lg bg-muted p-4 text-sm">
-          Non sei ancora collegato a una gastronomia. Chiedi all&apos;admin di Nutridot di collegarti.
+          {ctx.profile.role === "admin"
+            ? "Non c'è ancora nessuna gastronomia. Creala dal pannello admin, in Gastronomie."
+            : "Non sei ancora collegato a una gastronomia. Chiedi all'admin di Nutridot di collegarti."}
         </p>
       </RoleArea>
     );
@@ -76,17 +79,13 @@ export default async function CucinaPage({ searchParams }: PageProps<"/cucina">)
   const label = day === today ? "oggi" : day === tomorrow ? "domani" : formatDay(day);
 
   return (
-    <RoleArea profile={profile} title={`Ordini di ${label}`}>
+    <RoleArea
+      profile={profile}
+      title={`Ordini di ${label}`}
+      back={profile.role === "admin" ? { href: "/admin", label: "Pannello admin" } : undefined}
+    >
       <div className="flex flex-col gap-3">
-        {kitchens.length > 1 && (
-          <div className="flex flex-wrap gap-2">
-            {kitchens.map((k) => (
-              <Button key={k.id} asChild size="sm" variant={k.id === kitchen.id ? "default" : "outline"} className="rounded-full">
-                <Link href={`/cucina?cucina=${k.id}&giorno=${day}`}>{k.name}</Link>
-              </Button>
-            ))}
-          </div>
-        )}
+        <KitchenPicker role={profile.role} kitchens={kitchens} current={kitchen} action="/cucina" day={day} />
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">
             {kitchen.name} · {formatDay(day)}
