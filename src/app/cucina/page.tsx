@@ -60,20 +60,33 @@ export default async function CucinaPage({ searchParams }: PageProps<"/cucina">)
   const orders = await getKitchenOrders(kitchen.id, day);
   const q = (d: string) => `/cucina?cucina=${kitchen.id}&giorno=${d}`;
 
-  // Riepilogo di produzione: grammi totali per base (ordini non annullati).
-  const production = new Map<string, { name: string; category: string; grams: number; portions: number }>();
-  for (const o of orders) {
-    for (const i of o.order_items) {
-      const row = production.get(i.base_name) ?? { name: i.base_name, category: i.category, grams: 0, portions: 0 };
-      row.grams += i.grams;
-      row.portions += 1;
-      production.set(i.base_name, row);
-    }
-  }
+  // Riepilogo di produzione diviso per pasto (pranzo, cena): grammi totali per base (ordini non annullati).
   const catOrder = (c: string) => BASE_CATEGORIES.findIndex((x) => x.value === c);
-  const productionRows = [...production.values()].sort(
-    (a, b) => catOrder(a.category) - catOrder(b.category) || a.name.localeCompare(b.name, "it"),
-  );
+  const slots = (["pranzo", "cena"] as const)
+    .map((slot) => {
+      const slotOrders = orders.filter((o) => o.meal_slot === slot);
+      const production = new Map<string, { name: string; category: string; grams: number; portions: number }>();
+      for (const o of slotOrders) {
+        for (const i of o.order_items) {
+          const row = production.get(i.base_name) ?? { name: i.base_name, category: i.category, grams: 0, portions: 0 };
+          row.grams += i.grams;
+          row.portions += 1;
+          production.set(i.base_name, row);
+        }
+      }
+      const rows = [...production.values()].sort(
+        (a, b) => catOrder(a.category) - catOrder(b.category) || a.name.localeCompare(b.name, "it"),
+      );
+      return {
+        slot,
+        rows,
+        meals: slotOrders.length,
+        cents: slotOrders.reduce((s, o) => s + o.price_cents, 0),
+        grams: rows.reduce((s, r) => s + r.grams, 0),
+      };
+    })
+    .filter((x) => x.meals > 0);
+  const totalGrams = slots.reduce((s, x) => s + x.grams, 0);
   const toPrepare = orders.filter((o) => o.status === "confermato").length;
   const total = orders.reduce((s, o) => s + o.price_cents, 0);
   const label = day === today ? "oggi" : day === tomorrow ? "domani" : formatDay(day);
@@ -122,27 +135,51 @@ export default async function CucinaPage({ searchParams }: PageProps<"/cucina">)
                 {orders.length} {orders.length === 1 ? "pasto" : "pasti"} · {formatEuro(total)}
               </span>
             </div>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs font-semibold uppercase text-ink/70">
-                  <th className="pb-2 font-normal">Base</th>
-                  <th className="pb-2 text-right font-normal">Porzioni</th>
-                  <th className="pb-2 text-right font-normal">Totale</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-ink/15">
-                {productionRows.map((r) => (
-                  <tr key={r.name}>
-                    <td className="py-2">
-                      <span className="font-medium">{r.name}</span>
-                      <span className="block text-xs text-ink/70">{categoryLabel(r.category)}</span>
-                    </td>
-                    <td className="py-2 text-right num">{r.portions}</td>
-                    <td className="py-2 text-right"><span className="display text-2xl">{kgFmt.format(r.grams / 1000)}</span> <span className="text-xs font-semibold">kg</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {slots.map((x) => (
+              <div key={x.slot} className="flex flex-col gap-1">
+                <div className="flex items-baseline justify-between gap-3 border-b-2 border-ink pb-1">
+                  <h3 className="text-lg font-semibold">{SLOT_LABEL[x.slot]}</h3>
+                  <span className="text-sm font-medium">
+                    {x.meals} {x.meals === 1 ? "pasto" : "pasti"} · {formatEuro(x.cents)}
+                  </span>
+                </div>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs font-semibold uppercase text-ink/70">
+                      <th className="py-2 font-normal">Base</th>
+                      <th className="py-2 text-right font-normal">Porzioni</th>
+                      <th className="py-2 text-right font-normal">Totale</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-ink/15">
+                    {x.rows.map((r) => (
+                      <tr key={r.name}>
+                        <td className="py-2">
+                          <span className="font-medium">{r.name}</span>
+                          <span className="block text-xs text-ink/70">{categoryLabel(r.category)}</span>
+                        </td>
+                        <td className="py-2 text-right num">{r.portions}</td>
+                        <td className="py-2 text-right"><span className="display text-2xl">{kgFmt.format(r.grams / 1000)}</span> <span className="text-xs font-semibold">kg</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t border-ink/40 font-semibold">
+                      <td className="pt-2" colSpan={2}>Totale {SLOT_LABEL[x.slot].toLowerCase()}</td>
+                      <td className="pt-2 text-right num">{kgFmt.format(x.grams / 1000)} kg</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            ))}
+            {slots.length > 1 && (
+              <div className="flex items-baseline justify-between gap-3 rounded-[16px] bg-ink px-4 py-3 text-paper">
+                <span className="font-semibold">Totale della giornata</span>
+                <span className="text-sm">
+                  {orders.length} pasti · {formatEuro(total)} · <span className="num font-semibold">{kgFmt.format(totalGrams / 1000)} kg</span>
+                </span>
+              </div>
+            )}
             <Button asChild className="h-11 bg-ink text-paper hover:bg-ink/85">
               <Link href={`/cucina/etichette?cucina=${kitchen.id}&giorno=${day}`} target="_blank">
                 Stampa le etichette ({orders.length})
